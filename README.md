@@ -1,5 +1,9 @@
 # KDS — Khidir DOTS System
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Arch Linux](https://img.shields.io/badge/Arch_Linux-supported-blue?logo=archlinux)](https://archlinux.org)
+[![Hyprland](https://img.shields.io/badge/Hyprland-compatible-58E1FF?logo=hyprland)](https://hyprland.org)
+
 > A lightweight Multi-DOTS Session Manager for Arch Linux + Hyprland.
 
 KDS lets you install, manage, and switch between multiple independent Hyprland desktop configurations ("DOTS") on a single Arch Linux installation — without reinstalling the OS, without touching your `~/.config`, and without modifying SDDM.
