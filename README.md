@@ -1,28 +1,53 @@
-# KDS — Khidir DOTS System
+# DOTS! Manager
+
+<div align="center">
+  <img src="assets/banner.png" width="100%" alt="DOTS! Manager Banner">
+</div>
+
+<div align="center">
+
+**Welcome to the Era of Limitless Linux Customization.**
+
+*Dot Management System for Arch Linux + Hyprland*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Arch Linux](https://img.shields.io/badge/Arch_Linux-supported-blue?logo=archlinux)](https://archlinux.org)
 [![Hyprland](https://img.shields.io/badge/Hyprland-compatible-58E1FF?logo=hyprland)](https://hyprland.org)
 
-> A lightweight Multi-DOTS Session Manager for Arch Linux + Hyprland.
-
-KDS lets you install, manage, and switch between multiple independent Hyprland desktop configurations ("DOTS") on a single Arch Linux installation — without reinstalling the OS, without touching your `~/.config`, and without modifying SDDM.
+</div>
 
 ---
 
-## Why KDS?
+## What is DOTS! Manager?
 
-Linux users who enjoy ricing often accumulate several Hyprland setups: one for daily use, one minimal, one experimental. Switching between them normally means overwriting `~/.config`, re-doing keybinds, or maintaining fragile symlink farms.
+**DOTS! Manager** is a lightweight Multi-DOTS Session Manager for Arch Linux + Hyprland.
 
-KDS solves this by giving each DOTS **its own isolated configuration tree**, activated per-session via `XDG_CONFIG_HOME`. Nothing is copied over your existing setup. Nothing is overwritten without permission.
+It allows you to install, manage, and switch between multiple independent Hyprland desktop configurations ("DOTS") on a single Linux installation — without reinstalling your OS, overwriting your existing `~/.config`, or modifying your SDDM configuration.
 
-**Core principles:**
+Build your own desktop experience. Keep every setup independent. Switch whenever you want.
 
-- One Arch installation, one shared package environment
-- Multiple independent DOTS, each with its own visual identity
-- Global system configurations (SDDM, systemd, boot, pacman) are **never** touched
-- Local-first and offline-friendly
-- No databases, no daemons, no cloud, no accounts
+## Why DOTS! Manager?
+
+Linux users who enjoy ricing often accumulate multiple Hyprland setups:
+
+- A daily-use desktop.
+- A minimal desktop.
+- An experimental desktop.
+- A completely different visual identity.
+
+Managing these configurations traditionally means overwriting `~/.config`, repeatedly changing settings, or maintaining fragile symlink systems.
+
+DOTS! Manager solves this through **isolated configuration environments**, activated per session using `XDG_CONFIG_HOME`.
+
+Nothing is copied over your existing setup. Nothing is overwritten without permission.
+
+### Core Principles
+
+- One Linux installation, one shared package environment.
+- Multiple independent DOTS, each with its own visual identity.
+- Global system configurations are protected.
+- Local-first and offline-friendly.
+- No databases, daemons, cloud services, or accounts.
 
 ---
 
@@ -31,33 +56,35 @@ KDS solves this by giving each DOTS **its own isolated configuration tree**, act
 | Feature | Status |
 |---|---|
 | Rofi-based DOTS selector at login | ✅ Stable |
-| Per-DOTS configuration isolation (`XDG_CONFIG_HOME`) | ✅ Stable |
-| Global configuration protection (SDDM, systemd, boot, …) | ✅ Stable |
+| Per-DOTS configuration isolation | ✅ Stable |
+| Global configuration protection | ✅ Stable |
 | Install DOTS from a local directory | ✅ Stable |
 | Remove DOTS with confirmation | ✅ Stable |
 | Local backup / restore (tar.gz) | ✅ Stable |
-| KDS Manager menu (Rofi + CLI fallback) | ✅ Stable |
+| DOTS! Manager menu | ✅ Stable |
 | Doctor / validation commands | ✅ Stable |
 | Remote DOTS import (URL, archive) | 🚧 Planned |
 | DOTS auto-update | 🚧 Planned |
 | DOTS marketplace / registry | 🚧 Planned |
 
-If a feature is not listed as stable, **it is not implemented**. The manager menu marks planned features explicitly with `[not yet available]`.
+Features not marked as stable are not yet implemented. Planned features are explicitly marked as unavailable in the manager interface.
 
 ---
 
 ## Requirements
 
-- **Arch Linux** (primary target)
-- Arch-based distributions are supported: CachyOS, EndeavourOS, Manjaro, and other derivatives — with a compatibility warning
+- **Arch Linux** — primary target.
+- Arch-based distributions: CachyOS, EndeavourOS, Manjaro, and others, with compatibility warnings.
 - **Hyprland**
-- **SDDM** (KDS never modifies it — it only adds a session entry)
-- **Rofi** (Wayland-compatible build)
-- **Foot** terminal
+- **SDDM**
+- **Rofi** — Wayland-compatible build.
+- **Foot** terminal.
 - **jq**
-- **bash** ≥ 5.0
+- **Bash** ≥ 5.0.
 
-Optional but recommended: `rsync` (faster DOTS copying).
+Optional but recommended: `rsync` for faster DOTS copying.
+
+### Dependencies
 
 Packages installed automatically if missing:
 
@@ -69,39 +96,40 @@ sudo pacman -S --needed hyprland rofi foot jq
 
 ## Installation
 
-Run as a **normal user** (never with `sudo`):
+Run as a **normal user. Never execute the installer with sudo.**
 
 ```bash
-git clone https://github.com/khidir0mmku/kDS.git
-cd kDS
+git clone https://github.com/khidir0mmku/DOTS-Manager.git
+cd DOTS-Manager
 chmod +x install.sh
 ./install.sh
 ```
 
-Choose `[1] Install KDS`.
+Choose `[1] Install DOTS! Manager`.
 
-The installer will:
+### What the installer does
 
-1. Detect your distribution (Arch or Arch-based)
-2. Install missing packages via `sudo pacman`
-3. Create `~/.local/share/KDS/` with runtime, registry, logs, backups
-4. Register a new SDDM session entry (SDDM configuration itself is untouched)
-5. Symlink `kDS`, `kDS-selector`, `kDS-manager`, `kDS-launch` into `~/.local/bin/`
-6. Validate the installation and print a summary
+1. Detects your Linux distribution.
+2. Installs missing dependencies through `sudo pacman`.
+3. Creates `~/.local/share/dots-manager/` with runtime, registry, logs, and backups.
+4. Registers a new SDDM session entry without modifying SDDM configuration.
+5. Creates CLI symlinks in `~/.local/bin/`.
+6. Validates the installation and prints a summary.
 
-### After installation
+### After Installation
 
-1. **Log out** of Hyprland
-2. At SDDM, choose the **KDS (Hyprland)** session
-3. A Foot terminal opens with a base session — install your first DOTS from there:
+1. Log out of Hyprland.
+2. At SDDM, select **DOTS! Manager (Hyprland)**.
+3. A Foot terminal opens with a base session.
+4. Install your first DOTS:
 
 ```bash
-kDS install-local /path/to/your-dots
+dots-manager install-local /path/to/your-dots
 ```
 
-4. Once a DOTS is installed, `SUPER+D` opens the Rofi selector, or it appears automatically on login
+5. Once installed, use `SUPER+D` to open the DOTS selector, or access it automatically at login.
 
-If `~/.local/bin` is not in your `PATH`, add to `~/.bashrc`:
+If `~/.local/bin` is not in your PATH, add this to `~/.bashrc`:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -111,86 +139,121 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ## Usage
 
-### Command line
+### Command Line Interface (CLI)
 
 ```bash
-kDS list                          # list installed DOTS
-kDS install-local <directory>     # install a DOTS from a local folder
-kDS remove <name>                 # remove a DOTS (asks for confirmation)
-kDS launch <name> [--dry-run]     # set the target DOTS (apply on next login)
-kDS run <name> -- <command...>    # run a command inside a DOTS environment
-kDS env <name>                    # print the environment that activates a DOTS
-kDS backup [<name>]               # create a local tar.gz backup
-kDS restore <file.tar.gz>         # restore a backup
-kDS selector                      # open the Rofi selector
-kDS manager                       # open the KDS Manager menu
-kDS protect list                  # show protected global paths
-kDS protect check <path>          # exit 0 if protected
-kDS doctor                        # check runtime dependencies
+dots-manager list
+dots-manager install-local <directory>
+dots-manager remove <name>
+dots-manager launch <name> [--dry-run]
+dots-manager run <name> -- <command...>
+dots-manager env <name>
+dots-manager backup [<name>]
+dots-manager restore <file.tar.gz>
+dots-manager selector
+dots-manager manager
+dots-manager protect list
+dots-manager protect check <path>
+dots-manager doctor
 ```
 
-### Graphical
+| Command | Description |
+|---|---|
+| `list` | List installed DOTS |
+| `install-local` | Install DOTS from a local directory |
+| `remove` | Remove an installed DOTS |
+| `launch` | Set the target DOTS |
+| `run` | Execute a command inside a DOTS environment |
+| `env` | Display the DOTS environment |
+| `backup` | Create a local backup |
+| `restore` | Restore a backup |
+| `selector` | Open the Rofi selector |
+| `manager` | Open the manager menu |
+| `protect list` | Show protected global paths |
+| `protect check` | Check whether a path is protected |
+| `doctor` | Validate runtime dependencies |
 
-- **KDS Selector** — Rofi menu, appears at login or via `SUPER+D`
-- **KDS Manager** — Rofi menu for install/remove/backup/restore
+### Graphical Interface
+
+- **DOTS Selector** — Rofi-based menu for selecting installed DOTS.
+- **DOTS! Manager** — Rofi-based interface for installation, removal, backup, and restore.
 
 ---
 
-## How configuration isolation works
+## How Configuration Isolation Works
 
-When a DOTS is launched, KDS sets:
+Every DOTS gets its own independent configuration environment.
+
+When a DOTS is launched, DOTS! Manager sets:
 
 ```bash
-XDG_CONFIG_HOME=~/.local/share/KDS/dots/<Name>/config
-XDG_STATE_HOME=~/.local/share/KDS/dots/<Name>/state
-XDG_CACHE_HOME=~/.local/share/KDS/dots/<Name>/cache
-XDG_DATA_DIRS=~/.local/share/KDS/dots/<Name>/data:$XDG_DATA_DIRS
-KDS_DOT_NAME=<Name>
-KDS_DOT_ROOT=~/.local/share/KDS/dots/<Name>
-PATH=~/.local/share/KDS/dots/<Name>/bin:$PATH   # only if bin/ exists
+XDG_CONFIG_HOME=~/.local/share/dots-manager/dots/<Name>/config
+XDG_STATE_HOME=~/.local/share/dots-manager/dots/<Name>/state
+XDG_CACHE_HOME=~/.local/share/dots-manager/dots/<Name>/cache
+XDG_DATA_DIRS=~/.local/share/dots-manager/dots/<Name>/data:$XDG_DATA_DIRS
+
+DOTS_MANAGER_DOT_NAME=<Name>
+DOTS_MANAGER_DOT_ROOT=~/.local/share/dots-manager/dots/<Name>
+
+PATH=~/.local/share/dots-manager/dots/<Name>/bin:$PATH
 ```
 
-Then `exec Hyprland`. Every XDG-aware application (Hyprland itself, Waybar, Foot, Rofi, GTK 3/4, Starship) reads from the DOTS directory, not from `~/.config`.
+Then it executes Hyprland.
 
-**`~/.config` is never read, never written, never moved.** Your original configuration stays exactly where it was.
+XDG-aware applications read their configuration from the active DOTS directory instead of your default `~/.config`.
 
-### Applications that do not respect XDG_CONFIG_HOME
+**Your original `~/.config` is never read, modified, moved, or overwritten by the isolation mechanism.**
 
-Some applications ignore `XDG_CONFIG_HOME` and read config only from flags or hard-coded paths. KDS handles these two ways:
+### Applications That Do Not Respect XDG_CONFIG_HOME
 
-1. **Environment variables** — set via the DOTS manifest's `env` map (e.g., `STARSHIP_CONFIG`, `GTK2_RC_FILES`)
-2. **PATH shims** — a small wrapper script inside the DOTS's `bin/` directory (e.g., `bin/waybar` that passes `-c` and `-s` flags)
+Some applications ignore `XDG_CONFIG_HOME` and use hard-coded configuration paths.
 
-### Deliberately shared (documented)
+DOTS! Manager handles these through:
 
-These are user *data*, not DOTS-managed desktop configuration, so KDS leaves them shared:
+1. **Environment Variables** — configured through the DOTS manifest's `env` map.
+2. **PATH Shims** — wrapper scripts inside the DOTS `bin/` directory that pass the appropriate configuration arguments.
 
-- `$HOME` itself
-- `~/.local/share` app data (Steam, browsers, editors)
-- Shell rc files (`.bashrc`, `.zshrc`)
-- `XDG_RUNTIME_DIR`
+### Deliberately Shared Directories
 
-A DOTS that needs full data isolation can set `"isolation": { "data": true }` in its manifest.
+The following remain shared by default:
+
+- `$HOME`
+- `~/.local/share` application data.
+- Shell configuration files (`.bashrc`, `.zshrc`).
+- `XDG_RUNTIME_DIR`.
+
+A DOTS requiring additional data isolation can configure:
+
+```json
+"isolation": {
+  "data": true
+}
+```
 
 ---
 
-## DOTS manifest (`kDS.json`)
+## DOTS Manifest (`dots-manager.json`)
 
-Every DOTS is a directory containing a `kDS.json` manifest and a `config/` tree.
+Every DOTS is a directory containing a `dots-manager.json` manifest and a `config/` tree.
 
-```
+### Directory Structure
+
+```text
 MyDots/
-├── kDS.json
-├── config/               ← becomes XDG_CONFIG_HOME
-│   ├── hypr/hyprland.conf
-│   ├── waybar/config.jsonc
+├── dots-manager.json
+├── config/
+│   ├── hypr/
+│   │   └── hyprland.conf
+│   ├── waybar/
+│   │   └── config.jsonc
 │   └── ...
-├── data/                 ← optional, becomes XDG_DATA_DIRS entry
-├── bin/                  ← optional, becomes PATH entry
-└── state/, cache/        ← created automatically
+├── data/
+├── bin/
+├── state/
+└── cache/
 ```
 
-Minimal manifest:
+### Minimal Manifest
 
 ```json
 {
@@ -201,7 +264,7 @@ Minimal manifest:
 }
 ```
 
-Full manifest:
+### Full Manifest
 
 ```json
 {
@@ -210,36 +273,46 @@ Full manifest:
   "version": "1.0.0",
   "description": "My personal Hyprland setup",
   "internal": false,
-  "isolation": { "data": false },
-  "dependencies": ["hyprland", "waybar", "rofi", "foot"],
+  "isolation": {
+    "data": false
+  },
+  "dependencies": [
+    "hyprland",
+    "waybar",
+    "rofi",
+    "foot"
+  ],
   "env": {
     "STARSHIP_CONFIG": "{config}/starship/starship.toml",
     "GTK2_RC_FILES": "{config}/gtk-2.0/gtkrc"
   },
   "files": [],
-  "update": { "type": "local", "source": "" }
+  "update": {
+    "type": "local",
+    "source": ""
+  }
 }
 ```
 
-Placeholder substitution in `env` values:
+### Available Placeholders
 
-| Placeholder | Replaced with |
+| Placeholder | Replaced With |
 |---|---|
-| `{root}` | `~/.local/share/KDS/dots/<Name>` |
-| `{config}` | `…/<Name>/config` |
-| `{data}` | `…/<Name>/data` |
-| `{state}` | `…/<Name>/state` |
-| `{cache}` | `…/<Name>/cache` |
+| `{root}` | DOTS root directory |
+| `{config}` | DOTS configuration directory |
+| `{data}` | DOTS data directory |
+| `{state}` | DOTS state directory |
+| `{cache}` | DOTS cache directory |
 
 ---
 
-## Global configuration protection
+## Global Configuration Protection
 
-This is a **hard requirement**, not a courtesy.
+Global configuration protection is a **core requirement**, not an optional feature.
 
-The following paths are protected by default. Any DOTS manifest attempting to modify them is skipped, logged, and reported to the user:
+The following paths are protected by default:
 
-```
+```text
 /etc/sddm.conf
 /etc/sddm.conf.d
 /usr/share/sddm
@@ -266,9 +339,9 @@ The following paths are protected by default. Any DOTS manifest attempting to mo
 /etc/X11/xorg.conf.d
 ```
 
-**Additionally**, these user-shared directories are protected:
+Additionally, these user-shared directories are protected:
 
-```
+```text
 ~/.config
 ~/.themes
 ~/.icons
@@ -280,134 +353,199 @@ The following paths are protected by default. Any DOTS manifest attempting to mo
 ~/.local/share/xsessions
 ```
 
-Users can add their own protected paths in `~/.config/KDS/protected.paths`.
+Users can add custom protected paths in:
 
-**SDDM is never modified.** KDS adds a session file to `~/.local/share/wayland-sessions/kDS.desktop`, which SDDM reads as a new session. Removing that file removes the session. SDDM itself remains untouched.
+```text
+~/.config/dots-manager/protected.paths
+```
+
+### SDDM Protection
+
+**SDDM configuration is never modified.**
+
+DOTS! Manager registers its own session entry:
+
+```text
+~/.local/share/wayland-sessions/dots-manager.desktop
+```
+
+Removing this file removes the DOTS! Manager session entry. SDDM itself remains untouched.
 
 ---
 
-## Directory layout
+## Directory Layout
 
-```
-~/.local/share/KDS/
+```text
+~/.local/share/dots-manager/
 ├── VERSION
-├── registry.json                # installed DOTS registry
-├── state/{current,target}       # session state
-├── logs/kDS.log                 # operation log
-├── backups/                     # DOTS backups (tar.gz)
-├── settings/, cache/
+├── registry.json
+├── state/
+│   ├── current
+│   └── target
+├── logs/
+│   └── dots-manager.log
+├── backups/
+├── settings/
+├── cache/
 ├── bin/
-│   ├── kDS
-│   ├── kDS-launch
-│   ├── kDS-selector
-│   └── kDS-manager
+│   ├── dots-manager
+│   ├── dots-manager-launch
+│   ├── dots-manager-selector
+│   └── dots-manager-ui
 ├── core/
-│   ├── lib/{core,env,dots}.sh
-│   ├── selector/selector.sh
-│   ├── manager/manager.sh
-│   ├── protection/protected.conf
-│   └── config/kDS.conf
+│   ├── lib/
+│   │   ├── core.sh
+│   │   ├── env.sh
+│   │   └── dots.sh
+│   ├── selector/
+│   ├── manager/
+│   ├── protection/
+│   └── config/
 └── dots/
-    ├── _kDS-base/               # internal fallback session
-    │   ├── kDS.json
-    │   └── config/hypr/hyprland.conf
+    ├── _dots-manager-base/
+    │   ├── dots-manager.json
+    │   └── config/
     └── <YourDots>/
-        ├── kDS.json
+        ├── dots-manager.json
         ├── config/
         ├── data/
         ├── state/
         └── cache/
+```
 
-~/.local/bin/kDS* → symlinks to ~/.local/share/KDS/bin/*
-~/.local/share/wayland-sessions/kDS.desktop → SDDM session entry
-~/.config/KDS/protected.paths → user protection additions
+Additional user-level paths:
+
+```text
+~/.local/bin/dots-manager* → CLI symlinks
+~/.local/share/wayland-sessions/dots-manager.desktop
+~/.config/dots-manager/protected.paths
 ```
 
 ---
 
 ## Uninstallation
 
+Run:
+
 ```bash
-cd kDS
+cd DOTS-Manager
 ./install.sh
-# choose [4] Uninstall KDS
 ```
 
-Or manually:
+Choose `[4] Uninstall DOTS! Manager`.
+
+### Manual Uninstallation
 
 ```bash
-rm -f ~/.local/bin/{kDS,kDS-selector,kDS-manager,kDS-launch}
-rm -f ~/.local/share/wayland-sessions/kDS.desktop
-rm -rf ~/.local/share/KDS
+rm -f ~/.local/bin/dots-manager*
+rm -f ~/.local/share/wayland-sessions/dots-manager.desktop
+rm -rf ~/.local/share/dots-manager
 ```
 
-Your `~/.config` is never touched. DOTS directories under `~/.local/share/KDS/dots/` can be preserved or removed as you choose (the installer asks).
+Your `~/.config` is never touched.
+
+DOTS directories and backups can be preserved or removed according to your preference.
 
 ---
 
-## Backup and restore
+## Backup & Restore
 
-KDS uses local `tar.gz` archives only.
+DOTS! Manager uses local `tar.gz` archives.
 
 ```bash
-kDS backup                        # backup the current DOTS
-kDS backup MyDots                 # backup a specific DOTS
-kDS restore ~/.local/share/KDS/backups/MyDots-20250101-120000.tar.gz
+dots-manager backup
+dots-manager backup MyDots
+
+dots-manager restore ~/.local/share/dots-manager/backups/MyDots-20250101-120000.tar.gz
 ```
 
-No Git, no cloud, no accounts. Backups live in `~/.local/share/KDS/backups/`.
+No Git. No cloud. No accounts.
+
+Your backups stay on your local machine.
 
 ---
 
 ## Troubleshooting
 
-**`kDS: command not found`**
-Add `~/.local/bin` to your `PATH`:
+**`dots-manager: command not found`**
+
+Add `~/.local/bin` to your PATH:
+
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-**KDS session does not appear in SDDM**
-Verify `~/.local/share/wayland-sessions/kDS.desktop` exists and `Exec=` points to an existing file. Re-run `[2] Repair KDS`.
+**DOTS! Manager session does not appear in SDDM**
+
+Check whether this file exists:
+
+```bash
+~/.local/share/wayland-sessions/dots-manager.desktop
+```
+
+Verify that its `Exec=` entry points to an existing executable.
 
 **Selector does not appear at login**
-You are logging into the regular Hyprland session, not the KDS session. At SDDM, choose **KDS (Hyprland)**. Alternatively, add `exec-once = kDS-selector` to your DOTS's Hyprland config.
+
+Make sure you selected **DOTS! Manager (Hyprland)** instead of your regular Hyprland session.
+
+Alternatively, add this to your DOTS Hyprland configuration:
+
+```ini
+exec-once = dots-manager selector
+```
 
 **Switching DOTS has no visible effect**
-This is correct behavior. Hyprland fixes `XDG_CONFIG_HOME` at process start — log out and back in after selecting a new DOTS.
 
-**"Protected global configuration change detected"**
-Working as designed. The offending manifest entry is skipped and reported. It is never applied.
+Hyprland fixes `XDG_CONFIG_HOME` at process startup. Log out and back in after selecting another DOTS.
+
+**Protected global configuration change detected**
+
+This is intentional. The offending manifest entry is skipped, logged, and reported.
 
 **Rofi menu is empty**
-No user DOTS are installed yet. From the Foot base terminal: `kDS install-local /path/to/dots`.
+
+No user DOTS have been installed yet. From the base Foot terminal:
+
+```bash
+dots-manager install-local /path/to/your-dots
+```
 
 **Logs**
-`~/.local/share/KDS/logs/kDS.log` — all operations are logged with UTC timestamps.
+
+```text
+~/.local/share/dots-manager/logs/dots-manager.log
+```
+
+All operations are logged with UTC timestamps.
 
 ---
 
-## Design philosophy
+## Design Philosophy
 
-- **Simplicity over features** — no databases, no daemons, no cloud, no framework
-- **Native tools only** — `bash`, `jq`, `tar`, `pacman`, `rofi`, `foot`
-- **Idempotent installer** — safe to run many times
-- **Non-destructive** — every destructive action requires confirmation
-- **Transparent** — logs everything, reports everything
-- **Protective** — never modifies global configuration without permission
-- **Isolated** — each DOTS owns its configuration, nothing else
+| Principle | Description |
+|---|---|
+| Simplicity | No unnecessary frameworks, databases, or daemons |
+| Native Tools | Bash, jq, tar, pacman, Rofi, and Foot |
+| Idempotent | Installer is designed to be safely rerun |
+| Non-destructive | Destructive actions require confirmation |
+| Transparent | Operations are logged and reported |
+| Protective | Global configurations are protected |
+| Isolated | Every DOTS owns its configuration environment |
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome. Please:
+Issues and pull requests are welcome!
 
-1. Open an issue first for non-trivial changes
-2. Match the existing code style (Bash, no unnecessary dependencies)
-3. Test on Arch Linux (primary target) or a derivative
-4. Update documentation if behavior changes
+Before contributing:
+
+1. Open an issue for non-trivial changes.
+2. Follow the existing code style (Bash, minimal dependencies).
+3. Test on Arch Linux (primary target) or an Arch-based distribution.
+4. Update documentation whenever behavior changes.
 
 ---
 
@@ -415,10 +553,16 @@ Issues and pull requests are welcome. Please:
 
 MIT License — see [LICENSE](LICENSE) for details.
 
-Copyright (c) 2025 Khidir (MMKU)
+Copyright (c) 2026 Khidir (MMKU).
 
 ---
 
-## Acknowledgments
+<div align="center">
 
-Documentation drafted with AI assistance and reviewed/edited by the author.
+**DOTS! Manager**
+
+*Your Linux. Your DOTS. Your Freedom.*
+
+Made with ❤️ by MMKU.
+
+</div>
