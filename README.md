@@ -68,8 +68,8 @@ sudo pacman -S --needed hyprland rofi foot jq
 Run as a **normal user** (never with `sudo`):
 
 ```bash
-git clone https://github.com/<your-username>/kds.git
-cd kds
+git clone https://github.com/khidir0mmku/kDS.git
+cd kDS
 chmod +x install.sh
 ./install.sh
 ```
@@ -82,7 +82,7 @@ The installer will:
 2. Install missing packages via `sudo pacman`
 3. Create `~/.local/share/KDS/` with runtime, registry, logs, backups
 4. Register a new SDDM session entry (SDDM configuration itself is untouched)
-5. Symlink `kds`, `kds-selector`, `kds-manager`, `kds-launch` into `~/.local/bin/`
+5. Symlink `kDS`, `kDS-selector`, `kDS-manager`, `kDS-launch` into `~/.local/bin/`
 6. Validate the installation and print a summary
 
 ### After installation
@@ -92,7 +92,7 @@ The installer will:
 3. A Foot terminal opens with a base session — install your first DOTS from there:
 
 ```bash
-kds install-local /path/to/your-dots
+kDS install-local /path/to/your-dots
 ```
 
 4. Once a DOTS is installed, `SUPER+D` opens the Rofi selector, or it appears automatically on login
@@ -110,19 +110,19 @@ export PATH="$HOME/.local/bin:$PATH"
 ### Command line
 
 ```bash
-kds list                          # list installed DOTS
-kds install-local <directory>     # install a DOTS from a local folder
-kds remove <name>                 # remove a DOTS (asks for confirmation)
-kds launch <name> [--dry-run]     # set the target DOTS (apply on next login)
-kds run <name> -- <command...>    # run a command inside a DOTS environment
-kds env <name>                    # print the environment that activates a DOTS
-kds backup [<name>]               # create a local tar.gz backup
-kds restore <file.tar.gz>         # restore a backup
-kds selector                      # open the Rofi selector
-kds manager                       # open the KDS Manager menu
-kds protect list                  # show protected global paths
-kds protect check <path>          # exit 0 if protected
-kds doctor                        # check runtime dependencies
+kDS list                          # list installed DOTS
+kDS install-local <directory>     # install a DOTS from a local folder
+kDS remove <name>                 # remove a DOTS (asks for confirmation)
+kDS launch <name> [--dry-run]     # set the target DOTS (apply on next login)
+kDS run <name> -- <command...>    # run a command inside a DOTS environment
+kDS env <name>                    # print the environment that activates a DOTS
+kDS backup [<name>]               # create a local tar.gz backup
+kDS restore <file.tar.gz>         # restore a backup
+kDS selector                      # open the Rofi selector
+kDS manager                       # open the KDS Manager menu
+kDS protect list                  # show protected global paths
+kDS protect check <path>          # exit 0 if protected
+kDS doctor                        # check runtime dependencies
 ```
 
 ### Graphical
@@ -170,13 +170,13 @@ A DOTS that needs full data isolation can set `"isolation": { "data": true }` in
 
 ---
 
-## DOTS manifest (`kds.json`)
+## DOTS manifest (`kDS.json`)
 
-Every DOTS is a directory containing a `kds.json` manifest and a `config/` tree.
+Every DOTS is a directory containing a `kDS.json` manifest and a `config/` tree.
 
 ```
 MyDots/
-├── kds.json
+├── kDS.json
 ├── config/               ← becomes XDG_CONFIG_HOME
 │   ├── hypr/hyprland.conf
 │   ├── waybar/config.jsonc
@@ -278,7 +278,7 @@ The following paths are protected by default. Any DOTS manifest attempting to mo
 
 Users can add their own protected paths in `~/.config/KDS/protected.paths`.
 
-**SDDM is never modified.** KDS adds a session file to `~/.local/share/wayland-sessions/kds.desktop`, which SDDM reads as a new session. Removing that file removes the session. SDDM itself remains untouched.
+**SDDM is never modified.** KDS adds a session file to `~/.local/share/wayland-sessions/kDS.desktop`, which SDDM reads as a new session. Removing that file removes the session. SDDM itself remains untouched.
 
 ---
 
@@ -289,33 +289,33 @@ Users can add their own protected paths in `~/.config/KDS/protected.paths`.
 ├── VERSION
 ├── registry.json                # installed DOTS registry
 ├── state/{current,target}       # session state
-├── logs/kds.log                 # operation log
+├── logs/kDS.log                 # operation log
 ├── backups/                     # DOTS backups (tar.gz)
 ├── settings/, cache/
 ├── bin/
-│   ├── kds
-│   ├── kds-launch
-│   ├── kds-selector
-│   └── kds-manager
+│   ├── kDS
+│   ├── kDS-launch
+│   ├── kDS-selector
+│   └── kDS-manager
 ├── core/
 │   ├── lib/{core,env,dots}.sh
 │   ├── selector/selector.sh
 │   ├── manager/manager.sh
 │   ├── protection/protected.conf
-│   └── config/kds.conf
+│   └── config/kDS.conf
 └── dots/
-    ├── _kds-base/               # internal fallback session
-    │   ├── kds.json
+    ├── _kDS-base/               # internal fallback session
+    │   ├── kDS.json
     │   └── config/hypr/hyprland.conf
     └── <YourDots>/
-        ├── kds.json
+        ├── kDS.json
         ├── config/
         ├── data/
         ├── state/
         └── cache/
 
-~/.local/bin/kds* → symlinks to ~/.local/share/KDS/bin/*
-~/.local/share/wayland-sessions/kds.desktop → SDDM session entry
+~/.local/bin/kDS* → symlinks to ~/.local/share/KDS/bin/*
+~/.local/share/wayland-sessions/kDS.desktop → SDDM session entry
 ~/.config/KDS/protected.paths → user protection additions
 ```
 
@@ -324,7 +324,7 @@ Users can add their own protected paths in `~/.config/KDS/protected.paths`.
 ## Uninstallation
 
 ```bash
-cd kds
+cd kDS
 ./install.sh
 # choose [4] Uninstall KDS
 ```
@@ -332,8 +332,8 @@ cd kds
 Or manually:
 
 ```bash
-rm -f ~/.local/bin/{kds,kds-selector,kds-manager,kds-launch}
-rm -f ~/.local/share/wayland-sessions/kds.desktop
+rm -f ~/.local/bin/{kDS,kDS-selector,kDS-manager,kDS-launch}
+rm -f ~/.local/share/wayland-sessions/kDS.desktop
 rm -rf ~/.local/share/KDS
 ```
 
@@ -346,9 +346,9 @@ Your `~/.config` is never touched. DOTS directories under `~/.local/share/KDS/do
 KDS uses local `tar.gz` archives only.
 
 ```bash
-kds backup                        # backup the current DOTS
-kds backup MyDots                 # backup a specific DOTS
-kds restore ~/.local/share/KDS/backups/MyDots-20250101-120000.tar.gz
+kDS backup                        # backup the current DOTS
+kDS backup MyDots                 # backup a specific DOTS
+kDS restore ~/.local/share/KDS/backups/MyDots-20250101-120000.tar.gz
 ```
 
 No Git, no cloud, no accounts. Backups live in `~/.local/share/KDS/backups/`.
@@ -357,7 +357,7 @@ No Git, no cloud, no accounts. Backups live in `~/.local/share/KDS/backups/`.
 
 ## Troubleshooting
 
-**`kds: command not found`**
+**`kDS: command not found`**
 Add `~/.local/bin` to your `PATH`:
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
@@ -365,10 +365,10 @@ source ~/.bashrc
 ```
 
 **KDS session does not appear in SDDM**
-Verify `~/.local/share/wayland-sessions/kds.desktop` exists and `Exec=` points to an existing file. Re-run `[2] Repair KDS`.
+Verify `~/.local/share/wayland-sessions/kDS.desktop` exists and `Exec=` points to an existing file. Re-run `[2] Repair KDS`.
 
 **Selector does not appear at login**
-You are logging into the regular Hyprland session, not the KDS session. At SDDM, choose **KDS (Hyprland)**. Alternatively, add `exec-once = kds-selector` to your DOTS's Hyprland config.
+You are logging into the regular Hyprland session, not the KDS session. At SDDM, choose **KDS (Hyprland)**. Alternatively, add `exec-once = kDS-selector` to your DOTS's Hyprland config.
 
 **Switching DOTS has no visible effect**
 This is correct behavior. Hyprland fixes `XDG_CONFIG_HOME` at process start — log out and back in after selecting a new DOTS.
@@ -377,10 +377,10 @@ This is correct behavior. Hyprland fixes `XDG_CONFIG_HOME` at process start — 
 Working as designed. The offending manifest entry is skipped and reported. It is never applied.
 
 **Rofi menu is empty**
-No user DOTS are installed yet. From the Foot base terminal: `kds install-local /path/to/dots`.
+No user DOTS are installed yet. From the Foot base terminal: `kDS install-local /path/to/dots`.
 
 **Logs**
-`~/.local/share/KDS/logs/kds.log` — all operations are logged with UTC timestamps.
+`~/.local/share/KDS/logs/kDS.log` — all operations are logged with UTC timestamps.
 
 ---
 
