@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+# [PATCHED by patch-dots-manager.sh at 20261209-115248]
 # ============================================================================
-# KDS — Khidir DOTS System
+# DOTS! Manager
 # Full System Installer / Updater
 # v1.2.0
 # ----------------------------------------------------------------------------
@@ -8,29 +9,29 @@
 # ============================================================================
 set -eEuo pipefail
 
-KDS_VERSION="1.6.1"
-KDS_OS_RELEASE_FILE="${KDS_OS_RELEASE_FILE:-/etc/os-release}"
+DOTS_VERSION="1.9.1"
+DOTS_OS_RELEASE_FILE="${DOTS_OS_RELEASE_FILE:-/etc/os-release}"
 
 # -- Paths (XDG) -------------------------------------------------------------
-KDS_DATA="${KDS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/KDS}"
-KDS_CONF="${KDS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/KDS}"
-KDS_BIN="$KDS_DATA/bin"
-KDS_CORE="$KDS_DATA/core"
-KDS_DOTS="$KDS_DATA/dots"
-KDS_BACKUPS="$KDS_DATA/backups"
-KDS_LOGS="$KDS_DATA/logs"
-KDS_CACHE="$KDS_DATA/cache"
-KDS_SETTINGS="$KDS_DATA/settings"
-KDS_STATE="$KDS_DATA/state"
-KDS_REGISTRY="$KDS_DATA/registry.json"
-KDS_USER_BIN="$HOME/.local/bin"
+DOTS_DATA="${DOTS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/DOTS!}"
+DOTS_CONF="${DOTS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/DOTS!}"
+DOTS_BIN="$DOTS_DATA/bin"
+DOTS_CORE="$DOTS_DATA/core"
+DOTS_DIR="$DOTS_DATA/dots"
+DOTS_BACKUPS="$DOTS_DATA/backups"
+DOTS_LOGS="$DOTS_DATA/logs"
+DOTS_CACHE="$DOTS_DATA/cache"
+DOTS_SETTINGS="$DOTS_DATA/settings"
+DOTS_STATE="$DOTS_DATA/state"
+DOTS_REGISTRY="$DOTS_DATA/registry.json"
+DOTS_USER_BIN="$HOME/.local/bin"
 
 # Session file: SDDM scans these directories reliably
-KDS_SESSION_DIRS=(
+DOTS_SESSION_DIRS=(
     "/usr/share/wayland-sessions"
     "/usr/local/share/wayland-sessions"
 )
-KDS_OLD_USER_SESSION="$HOME/.local/share/wayland-sessions/kds.desktop"
+DOTS_OLD_USER_SESSION="$HOME/.local/share/wayland-sessions/dots.desktop"
 
 REQUIRED_PKGS=(hyprland rofi foot jq)
 OPTIONAL_PKGS=(rsync)
@@ -55,14 +56,15 @@ hr()   { printf '%s%s%s\n' "$D" "$(printf '─%.0s' {1..70})" "$X"; }
 banner() {
     cat <<EOF
 ${BOLD}${C}
- ██╗  ██╗██████╗ ███████╗
- ██║ ██╔╝██╔══██╗██╔════╝
- █████╔╝ ██║  ██║███████╗
- ██╔═██╗ ██║  ██║╚════██║
- ██║  ██╗██████╔╝███████║
- ╚═╝  ╚═╝╚═════╝ ╚══════╝${X}
-${BOLD}KDS — KHIDIR DOTS SYSTEM${X}
-Full System Installer / Updater  ${D}v${KDS_VERSION}${X}
+ ██████╗  ██████╗ ████████╗███████╗██╗
+ ██╔══██╗██╔═══██╗╚══██╔══╝██╔════╝██║
+ ██║  ██║██║   ██║   ██║   ███████╗██║
+ ██║  ██║██║   ██║   ██║   ╚════██║╚═╝
+ ██████╔╝╚██████╔╝   ██║   ███████║██╗
+ ╚═════╝  ╚═════╝    ╚═╝   ╚══════╝╚═╝${X}
+${BOLD}DOTS! MANAGER${X}
+Dot Management System for Arch Linux + Hyprland
+Full System Installer  ${D}v${DOTS_VERSION}${X}
 EOF
 }
 
@@ -93,7 +95,7 @@ DISTRO_LIKE=""
 DISTRO_NAME=""
 
 detect_arch_family() {
-    local file="${KDS_OS_RELEASE_FILE:-/etc/os-release}"
+    local file="${DOTS_OS_RELEASE_FILE:-/etc/os-release}"
     [[ -r $file ]] || return 2
     # shellcheck disable=SC1090
     . "$file"
@@ -117,7 +119,7 @@ require_arch() {
         1) ok "Arch-based distribution detected: ${DISTRO_NAME}"
            say ""
            printf '%s⚠️  WARNING:%s\n' "$Y" "$X"
-           say "KDS is primarily designed and recommended for vanilla Arch Linux."
+           say "DOTS! is primarily designed and recommended for vanilla Arch Linux."
            say ""
            say "You are running a derivative distribution. Some packages,"
            say "configurations, or system behaviors may differ."
@@ -130,7 +132,7 @@ require_arch() {
            err "  ID      : ${DISTRO_ID}"
            err "  ID_LIKE : ${DISTRO_LIKE:-<empty>}"
            err ""
-           err "KDS supports Arch Linux and Arch-based distributions only:"
+           err "DOTS! supports Arch Linux and Arch-based distributions only:"
            err "  Arch Linux, CachyOS, EndeavourOS, Manjaro, and other Arch derivatives."
            die "Aborting installation."
            ;;
@@ -195,33 +197,33 @@ write_file() {
 
 mkdir_tree() {
     mkdir -p \
-        "$KDS_CORE"/{lib,selector,manager,protection,config} \
-        "$KDS_DOTS" "$KDS_BACKUPS" "$KDS_LOGS" "$KDS_CACHE" \
-        "$KDS_SETTINGS" "$KDS_STATE" "$KDS_BIN" "$KDS_CONF"
-    chmod 700 "$KDS_STATE" "$KDS_BACKUPS" "$KDS_LOGS"
-    chmod 755 "$KDS_CORE" "$KDS_DOTS" "$KDS_CACHE" "$KDS_SETTINGS" \
-              "$KDS_BIN" "$KDS_CONF"
+        "$DOTS_CORE"/{lib,selector,manager,protection,config} \
+        "$DOTS_DIR" "$DOTS_BACKUPS" "$DOTS_LOGS" "$DOTS_CACHE" \
+        "$DOTS_SETTINGS" "$DOTS_STATE" "$DOTS_BIN" "$DOTS_CONF"
+    chmod 700 "$DOTS_STATE" "$DOTS_BACKUPS" "$DOTS_LOGS"
+    chmod 755 "$DOTS_CORE" "$DOTS_DIR" "$DOTS_CACHE" "$DOTS_SETTINGS" \
+              "$DOTS_BIN" "$DOTS_CONF"
 }
 
 write_core_lib() {
-    write_file "$KDS_CORE/lib/core.sh" 644 <<'RUNTIME_EOF'
+    write_file "$DOTS_CORE/lib/core.sh" 644 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
-[[ -n ${KDS_CORE_SH:-} ]] && return 0
-KDS_CORE_SH=1
+[[ -n ${DOTS_CORE_SH:-} ]] && return 0
+DOTS_CORE_SH=1
 
-KDS_DATA="${KDS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/KDS}"
-KDS_CONF="${KDS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/KDS}"
-KDS_CORE="$KDS_DATA/core"
-KDS_DOTS="$KDS_DATA/dots"
-KDS_BACKUPS="$KDS_DATA/backups"
-KDS_LOGS="$KDS_DATA/logs"
-KDS_CACHE="$KDS_DATA/cache"
-KDS_SETTINGS="$KDS_DATA/settings"
-KDS_STATE="$KDS_DATA/state"
-KDS_REGISTRY="$KDS_DATA/registry.json"
-KDS_LOG_FILE="$KDS_LOGS/kds.log"
-KDS_PROTECTION_FILE="$KDS_CORE/protection/protected.conf"
-KDS_VERSION="$(tr -d '\n' <"$KDS_DATA/VERSION" 2>/dev/null || printf 'unknown')"
+DOTS_DATA="${DOTS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/DOTS!}"
+DOTS_CONF="${DOTS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/DOTS!}"
+DOTS_CORE="$DOTS_DATA/core"
+DOTS_DIR="$DOTS_DATA/dots"
+DOTS_BACKUPS="$DOTS_DATA/backups"
+DOTS_LOGS="$DOTS_DATA/logs"
+DOTS_CACHE="$DOTS_DATA/cache"
+DOTS_SETTINGS="$DOTS_DATA/settings"
+DOTS_STATE="$DOTS_DATA/state"
+DOTS_REGISTRY="$DOTS_DATA/registry.json"
+DOTS_LOG_FILE="$DOTS_LOGS/dots.log"
+DOTS_PROTECTION_FILE="$DOTS_CORE/protection/protected.conf"
+DOTS_VERSION="$(tr -d '\n' <"$DOTS_DATA/VERSION" 2>/dev/null || printf 'unknown')"
 
 if [[ -t 1 ]]; then
     R=$'\e[31m'; G=$'\e[32m'; Y=$'\e[33m'; C=$'\e[36m'
@@ -231,9 +233,9 @@ else
 fi
 
 _kds_log() {
-    mkdir -p "$KDS_LOGS" 2>/dev/null || return 0
+    mkdir -p "$DOTS_LOGS" 2>/dev/null || return 0
     printf '%s [%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" \
-        >>"$KDS_LOG_FILE" 2>/dev/null || true
+        >>"$DOTS_LOG_FILE" 2>/dev/null || true
 }
 info() { _kds_log INFO "$*"; printf '%s•%s %s\n' "$C" "$X" "$*"; }
 ok()   { _kds_log OK   "$*"; printf '%s✓%s %s\n' "$G" "$X" "$*"; }
@@ -243,7 +245,7 @@ die()  { err "$*"; exit 1; }
 
 confirm() {
     local prompt="$1" reply
-    [[ ${KDS_ASSUME_YES:-0} == 1 ]] && return 0
+    [[ ${DOTS_ASSUME_YES:-0} == 1 ]] && return 0
     printf '%s [y/N] ' "$prompt" >&2
     read -r reply || return 1
     [[ $reply =~ ^[yY]([eE][sS])?$ ]]
@@ -256,66 +258,66 @@ kds_valid_name() {
 }
 
 registry_init() {
-    mkdir -p "$(dirname "$KDS_REGISTRY")"
-    [[ -s $KDS_REGISTRY ]] || printf '{"schema":1,"dots":{}}\n' >"$KDS_REGISTRY"
-    jq empty "$KDS_REGISTRY" 2>/dev/null \
-        || die "Registry is not valid JSON: $KDS_REGISTRY"
+    mkdir -p "$(dirname "$DOTS_REGISTRY")"
+    [[ -s $DOTS_REGISTRY ]] || printf '{"schema":1,"dots":{}}\n' >"$DOTS_REGISTRY"
+    jq empty "$DOTS_REGISTRY" 2>/dev/null \
+        || die "Registry is not valid JSON: $DOTS_REGISTRY"
 }
 registry_has() {
-    jq -e --arg n "$1" '.dots | has($n)' "$KDS_REGISTRY" >/dev/null 2>&1
+    jq -e --arg n "$1" '.dots | has($n)' "$DOTS_REGISTRY" >/dev/null 2>&1
 }
 registry_names() {
     jq -r '.dots | to_entries[] | select(.value.internal != true) | .key' \
-        "$KDS_REGISTRY" 2>/dev/null | LC_ALL=C sort
+        "$DOTS_REGISTRY" 2>/dev/null | LC_ALL=C sort
 }
 registry_field() {
     jq -r --arg n "$1" --arg f "$2" '.dots[$n][$f] // empty' \
-        "$KDS_REGISTRY" 2>/dev/null | tr -d '\n'
+        "$DOTS_REGISTRY" 2>/dev/null | tr -d '\n'
 }
 registry_put() {
     local name="$1" obj="$2" tmp
-    tmp="$(mktemp "${KDS_REGISTRY}.tmp.XXXXXX")"
+    tmp="$(mktemp "${DOTS_REGISTRY}.tmp.XXXXXX")"
     if ! jq --arg n "$name" --argjson o "$obj" '.dots[$n]=$o' \
-            "$KDS_REGISTRY" >"$tmp"; then
+            "$DOTS_REGISTRY" >"$tmp"; then
         rm -f -- "$tmp"; die "Failed to update registry"
     fi
-    mv -f -- "$tmp" "$KDS_REGISTRY"
+    mv -f -- "$tmp" "$DOTS_REGISTRY"
 }
 registry_del() {
     local tmp
-    tmp="$(mktemp "${KDS_REGISTRY}.tmp.XXXXXX")"
-    if ! jq --arg n "$1" 'del(.dots[$n])' "$KDS_REGISTRY" >"$tmp"; then
+    tmp="$(mktemp "${DOTS_REGISTRY}.tmp.XXXXXX")"
+    if ! jq --arg n "$1" 'del(.dots[$n])' "$DOTS_REGISTRY" >"$tmp"; then
         rm -f -- "$tmp"; die "Failed to update registry"
     fi
-    mv -f -- "$tmp" "$KDS_REGISTRY"
+    mv -f -- "$tmp" "$DOTS_REGISTRY"
 }
 registry_tsv() {
     jq -r '.dots | to_entries[]
           | select(.value.internal != true)
           | [.key, (.value.version // "-"),
              ((.value.description // "") | gsub("\n";" "))] | @tsv' \
-        "$KDS_REGISTRY" 2>/dev/null
+        "$DOTS_REGISTRY" 2>/dev/null
 }
 
 kds_protect_load() {
-    KDS_PROTECTED_PATHS=()
-    [[ -r $KDS_PROTECTION_FILE ]] || return 0
+    DOTS_PROTECTED_PATHS=()
+    [[ -r $DOTS_PROTECTION_FILE ]] || return 0
     local line
     while IFS= read -r line; do
         line="${line%%#*}"
         line="${line#"${line%%[![:space:]]*}"}"
         line="${line%"${line##*[![:space:]]}"}"
         [[ -z $line ]] && continue
-        KDS_PROTECTED_PATHS+=("$line")
-    done <"$KDS_PROTECTION_FILE"
-    local uf="$KDS_CONF/protected.paths"
+        DOTS_PROTECTED_PATHS+=("$line")
+    done <"$DOTS_PROTECTION_FILE"
+    local uf="$DOTS_CONF/protected.paths"
     if [[ -r $uf ]]; then
         while IFS= read -r line; do
             line="${line%%#*}"
             line="${line#"${line%%[![:space:]]*}"}"
             line="${line%"${line##*[![:space:]]}"}"
             [[ -z $line ]] && continue
-            KDS_PROTECTED_PATHS+=("$line")
+            DOTS_PROTECTED_PATHS+=("$line")
         done <"$uf"
     fi
 }
@@ -332,21 +334,21 @@ kds_protect_check() {
         )
         for prot in "${user_guard[@]}"; do
             [[ $norm == "$prot" || $norm == "$prot"/* ]] || continue
-            [[ $norm == "$KDS_CONF" || $norm == "$KDS_CONF"/* ]] && return 1
-            KDS_PROTECT_REASON="user-shared ($prot)"
+            [[ $norm == "$DOTS_CONF" || $norm == "$DOTS_CONF"/* ]] && return 1
+            DOTS_PROTECT_REASON="user-shared ($prot)"
             return 0
         done
     fi
-    for prot in "${KDS_PROTECTED_PATHS[@]}"; do
+    for prot in "${DOTS_PROTECTED_PATHS[@]}"; do
         [[ $norm == "$prot" || $norm == "$prot"/* ]] || continue
-        KDS_PROTECT_REASON="$prot"
+        DOTS_PROTECT_REASON="$prot"
         return 0
     done
     return 1
 }
 
 kds_ui_rofi() {
-    [[ ${KDS_UI:-auto} == cli ]] && return 1
+    [[ ${DOTS_UI:-auto} == cli ]] && return 1
     command -v rofi >/dev/null 2>&1 || return 1
     [[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-} ]] || return 1
 }
@@ -358,7 +360,7 @@ kds_ui_menu() {
 
     if kds_ui_rofi; then
         local -a rofi_args=(-dmenu -i -no-custom -p "$prompt" -format i)
-        [[ ${KDS_UI_BOOT:-0} == 1 ]] && rofi_args+=(-kb-cancel "")
+        [[ ${DOTS_UI_BOOT:-0} == 1 ]] && rofi_args+=(-kb-cancel "")
         local out
         out="$(printf '%s\n' "${entries[@]}" | rofi "${rofi_args[@]}" 2>/dev/null)" \
             || return 1
@@ -402,16 +404,16 @@ RUNTIME_EOF
 }
 
 write_env_lib() {
-    write_file "$KDS_CORE/lib/env.sh" 644 <<'RUNTIME_EOF'
+    write_file "$DOTS_CORE/lib/env.sh" 644 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
-[[ -n ${KDS_ENV_SH:-} ]] && return 0
-KDS_ENV_SH=1
+[[ -n ${DOTS_ENV_SH:-} ]] && return 0
+DOTS_ENV_SH=1
 
 kds_env_snippet() {
     local name="${1:?}"
     registry_has "$name" || { err "DOTS '$name' not installed"; return 1; }
-    local root="$KDS_DOTS/$name"
-    local manifest="$root/kds.json"
+    local root="$DOTS_DIR/$name"
+    local manifest="$root/dots.json"
     local iso_data="false"
     if [[ -r $manifest ]]; then
         iso_data="$(jq -r '.isolation.data // false' "$manifest" 2>/dev/null)"
@@ -419,8 +421,8 @@ kds_env_snippet() {
     printf 'export XDG_CONFIG_HOME=%q\n'  "$root/config"
     printf 'export XDG_STATE_HOME=%q\n'   "$root/state"
     printf 'export XDG_CACHE_HOME=%q\n'   "$root/cache"
-    printf 'export KDS_DOT_NAME=%q\n'     "$name"
-    printf 'export KDS_DOT_ROOT=%q\n'     "$root"
+    printf 'export DOTS_DOT_NAME=%q\n'     "$name"
+    printf 'export DOTS_DOT_ROOT=%q\n'     "$root"
     if [[ $iso_data == true ]]; then
         printf 'export XDG_DATA_HOME=%q\n' "$root/data"
     else
@@ -446,40 +448,40 @@ RUNTIME_EOF
 }
 
 write_dots_lib() {
-    write_file "$KDS_CORE/lib/dots.sh" 644 <<'RUNTIME_EOF'
+    write_file "$DOTS_CORE/lib/dots.sh" 644 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
-[[ -n ${KDS_DOTS_SH:-} ]] && return 0
-KDS_DOTS_SH=1
+[[ -n ${DOTS_DOTS_SH:-} ]] && return 0
+DOTS_DOTS_SH=1
 
 dots_current() {
-    [[ -r $KDS_STATE/current ]] && tr -d '\n' <"$KDS_STATE/current" || true
+    [[ -r $DOTS_STATE/current ]] && tr -d '\n' <"$DOTS_STATE/current" || true
 }
 dots_set_target() {
-    mkdir -p "$KDS_STATE"
-    printf '%s\n' "$1" >"$KDS_STATE/target"
-    chmod 600 "$KDS_STATE/target"
+    mkdir -p "$DOTS_STATE"
+    printf '%s\n' "$1" >"$DOTS_STATE/target"
+    chmod 600 "$DOTS_STATE/target"
 }
 
 dots_install_local() {
     local src="${1:-}"
-    [[ -n $src ]]   || die "Usage: kds install-local <directory>"
+    [[ -n $src ]]   || die "Usage: dots install-local <directory>"
     [[ -d $src ]]   || die "Not a directory: $src"
     src="$(realpath -- "$src")"
 
-    local manifest="$src/kds.json"
+    local manifest="$src/dots.json"
     if [[ ! -f $manifest ]]; then
-        die "Missing kds.json in $src
+        die "Missing dots.json in $src
 
 Options:
-  A) Auto-generate:  kds adopt $src
-     Then retry:     kds install-local $src
+  A) Auto-generate:  dots adopt $src
+     Then retry:     dots install-local $src
   B) Write one manually (see examples)."
     fi
-    jq empty "$manifest" 2>/dev/null || die "kds.json is not valid JSON"
+    jq empty "$manifest" 2>/dev/null || die "dots.json is not valid JSON"
 
     local name
     name="$(jq -r '.name // empty' "$manifest")"
-    [[ -n $name ]]     || die "kds.json must define \"name\""
+    [[ -n $name ]]     || die "dots.json must define \"name\""
     kds_valid_name "$name" || die "Invalid DOTS name: '$name'"
     registry_has "$name" && die "DOTS '$name' is already installed — remove it first"
 
@@ -504,13 +506,13 @@ Options:
             continue
         fi
         if kds_protect_check "$norm_abs"; then
-            skipped+=("$tgt (protected: $KDS_PROTECT_REASON)")
+            skipped+=("$tgt (protected: $DOTS_PROTECT_REASON)")
             warn "Protected global change detected: $tgt"
-            warn "  → skipped by KDS protection (rule: $KDS_PROTECT_REASON)"
+            warn "  → skipped by DOTS! protection (rule: $DOTS_PROTECT_REASON)"
         fi
     done
 
-    local dest="$KDS_DOTS/$name"
+    local dest="$DOTS_DIR/$name"
     mkdir -p -- "$dest"/{config,data,state,cache}
     if command -v rsync >/dev/null 2>&1; then
         rsync -a --exclude '.git/' -- "$src"/ "$dest"/
@@ -554,12 +556,12 @@ Options:
 
 dots_adopt() {
     local src="${1:-}"
-    [[ -n $src ]]   || die "Usage: kds adopt <directory>"
+    [[ -n $src ]]   || die "Usage: dots adopt <directory>"
     [[ -d $src ]]   || die "Not a directory: $src"
     src="$(realpath -- "$src")"
-    local manifest="$src/kds.json"
+    local manifest="$src/dots.json"
     if [[ -f $manifest ]]; then
-        warn "kds.json already exists at $manifest"
+        warn "dots.json already exists at $manifest"
         return 0
     fi
     local name
@@ -642,34 +644,34 @@ Expected either:
     say ""
     say "  Next steps:"
     say "    1. Inspect:  cat $manifest"
-    say "    2. Install:  kds install-local $src"
+    say "    2. Install:  dots install-local $src"
     say ""
 }
 
 dots_remove() {
     local name="${1:-}"
-    [[ -n $name ]]       || die "Usage: kds remove <name>"
+    [[ -n $name ]]       || die "Usage: dots remove <name>"
     registry_has "$name" || die "DOTS '$name' is not installed"
-    [[ $(jq -r --arg n "$name" '.dots[$n].internal // false' "$KDS_REGISTRY") == true ]] \
+    [[ $(jq -r --arg n "$name" '.dots[$n].internal // false' "$DOTS_REGISTRY") == true ]] \
         && die "Refusing to remove internal DOTS: $name"
-    local dir="$KDS_DOTS/$name"
+    local dir="$DOTS_DIR/$name"
     confirm "Remove DOTS '$name' and its isolated configuration at $dir?" \
         || { warn "Cancelled"; return 1; }
     case "$(realpath -m -- "$dir")" in
-        "$(realpath -m -- "$KDS_DOTS")"/*) : ;;
+        "$(realpath -m -- "$DOTS_DIR")"/*) : ;;
         *) die "Refusing to remove unexpected path: $dir" ;;
     esac
     rm -rf -- "$dir"
     registry_del "$name"
-    [[ $(dots_current) == "$name" ]] && rm -f -- "$KDS_STATE/current" "$KDS_STATE/target"
+    [[ $(dots_current) == "$name" ]] && rm -f -- "$DOTS_STATE/current" "$DOTS_STATE/target"
     ok "Removed '$name'"
 }
 
 dots_launch() {
     local name="${1:-}" dry="${2:-}"
-    [[ -n $name ]]       || die "Usage: kds launch <name> [--dry-run]"
+    [[ -n $name ]]       || die "Usage: dots launch <name> [--dry-run]"
     registry_has "$name" || die "DOTS '$name' is not installed"
-    local root="$KDS_DOTS/$name"
+    local root="$DOTS_DIR/$name"
     [[ -d $root/config ]] || die "Missing isolated config dir: $root/config"
     if [[ $dry == "--dry-run" ]]; then
         printf '# DOTS       : %s\n# Anchor     : %s\n' "$name" "$root"
@@ -682,13 +684,13 @@ dots_launch() {
 }
 
 dots_reset() {
-    rm -f -- "$KDS_STATE/target" "$KDS_STATE/current"
+    rm -f -- "$DOTS_STATE/target" "$DOTS_STATE/current"
     ok "Session state reset. Next login will show the selector."
 }
 
 dots_run() {
     local name="${1:?}"; shift
-    (($#)) || die "Usage: kds run <name> -- <command...>"
+    (($#)) || die "Usage: dots run <name> -- <command...>"
     registry_has "$name" || die "DOTS '$name' is not installed"
     eval "$(kds_env_snippet "$name")"
     exec "$@"
@@ -696,22 +698,22 @@ dots_run() {
 
 dots_backup() {
     local name="${1:-$(dots_current)}"
-    [[ -n $name ]]       || die "Usage: kds backup [<name>]  (no current DOTS set)"
+    [[ -n $name ]]       || die "Usage: dots backup [<name>]  (no current DOTS set)"
     registry_has "$name" || die "DOTS '$name' is not installed"
-    local src="$KDS_DOTS/$name/config"
+    local src="$DOTS_DIR/$name/config"
     [[ -d $src ]] || die "No config to back up at $src"
-    mkdir -p "$KDS_BACKUPS"
+    mkdir -p "$DOTS_BACKUPS"
     local ts file
     ts="$(date +%Y%m%d-%H%M%S)"
-    file="$KDS_BACKUPS/${name}-${ts}.tar.gz"
-    tar -C "$KDS_DOTS/$name" -czf "$file" config 2>/dev/null \
+    file="$DOTS_BACKUPS/${name}-${ts}.tar.gz"
+    tar -C "$DOTS_DIR/$name" -czf "$file" config 2>/dev/null \
         || { rm -f -- "$file"; die "Backup failed"; }
     ok "Backup: $file"
 }
 
 dots_restore() {
     local file="${1:-}"
-    [[ -n $file && -f $file ]] || die "Usage: kds restore <backup.tar.gz>"
+    [[ -n $file && -f $file ]] || die "Usage: dots restore <backup.tar.gz>"
     local base name
     base="$(basename "$file")"
     name="${base%%-[0-9]*}"
@@ -722,7 +724,7 @@ dots_restore() {
     local tmp; tmp="$(mktemp -d)"
     trap 'rm -rf -- "$tmp"' RETURN
     tar -C "$tmp" -xzf "$file" || die "Failed to extract $file"
-    local old="$KDS_DOTS/$name/config"
+    local old="$DOTS_DIR/$name/config"
     [[ -d $old ]] && mv "$old" "$old.bak-$(date +%s)"
     mv "$tmp/config" "$old"
     ok "Restored '$name' from $base"
@@ -731,8 +733,8 @@ RUNTIME_EOF
 }
 
 write_protection_conf() {
-    write_file "$KDS_CORE/protection/protected.conf" 644 <<'RUNTIME_EOF'
-# KDS — Protected Paths
+    write_file "$DOTS_CORE/protection/protected.conf" 644 <<'RUNTIME_EOF'
+# DOTS! — Protected Paths
 /etc/sddm.conf
 /etc/sddm.conf.d
 /usr/share/sddm
@@ -761,436 +763,978 @@ RUNTIME_EOF
 }
 
 write_kds_conf() {
-    write_file "$KDS_CORE/config/kds.conf" 644 <<'RUNTIME_EOF'
-# KDS user settings (sourced as shell)
-KDS_UI=auto
-KDS_DEFAULT_DOTS=""
+    write_file "$DOTS_CORE/config/dots.conf" 644 <<'RUNTIME_EOF'
+# DOTS! user settings (sourced as shell)
+DOTS_UI=auto
+DOTS_DEFAULT_DOTS=""
 RUNTIME_EOF
 }
 
-write_selector_sh() {
-    write_file "$KDS_CORE/selector/selector.sh" 755 <<'RUNTIME_EOF'
+write_app_isolation_lib() {
+write_file "$DOTS_CORE/lib/app_isolation.sh" 644 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
+[[ -n ${DOTS_APP_ISOLATION_SH:-} ]] && return 0
+DOTS_APP_ISOLATION_SH=1
+
+dots_gui_theme() {
+local f="$DOTS_CACHE/dots-gui.rasi"
+mkdir -p "$DOTS_CACHE"
+cat >"$f" <<'RASI'
+* {
+bg:      #1e1e2e;
+bg-alt:  #313244;
+fg:      #cdd6f4;
+sub:     #a6adc8;
+accent:  #89b4fa;
+font:    "JetBrainsMono Nerd Font 11";
+background-color: transparent;
+text-color: @fg;
+border: 0;
+margin: 0;
+padding: 0;
+spacing: 0;
+}
+window {
+width: 780px;
+location: center;
+anchor: center;
+background-color: @bg;
+border: 2px;
+border-color: @accent;
+border-radius: 16px;
+padding: 16px;
+}
+mainbox {
+spacing: 12px;
+children: [ inputbar, listview ];
+}
+inputbar {
+background-color: @bg-alt;
+border-radius: 10px;
+padding: 10px 14px;
+spacing: 10px;
+children: [ prompt, entry ];
+}
+prompt {
+text-color: @accent;
+}
+entry {
+text-color: @fg;
+placeholder: "Filter...";
+placeholder-color: @sub;
+}
+listview {
+columns: 1;
+lines: 7;
+spacing: 8px;
+scrollbar: false;
+dynamic: false;
+}
+element {
+padding: 13px 15px;
+border-radius: 10px;
+background-color: @bg-alt;
+text-color: @fg;
+}
+element selected {
+background-color: @accent;
+text-color: @bg;
+}
+element-text {
+vertical-align: 0.5;
+horizontal-align: 0.0;
+}
+RASI
+printf '%s' "$f"
+}
+
+dots_gui_menu() {
+local prompt="$1"; shift
+local -a entries=("$@")
+((${#entries[@]})) || return 1
+if kds_ui_rofi; then
+local theme out rc=0
+theme="$(dots_gui_theme)"
+out="$(printf '%s\n' "${entries[@]}" | rofi -dmenu -i -no-custom -format i -p "$prompt" -theme "$theme" 2>/dev/null)" || rc=$?
+if (( rc != 0 )); then
+return 1
+fi
+[[ -z $out ]] && return 1
+printf '%s' "$out"
+return 0
+fi
+kds_ui_menu "$prompt" "${entries[@]}"
+}
+
+app_isolation_file() {
+printf '%s\n' "$DOTS_SETTINGS/app-isolation.json"
+}
+
+app_isolation_init() {
+mkdir -p "$DOTS_SETTINGS"
+local f
+f="$(app_isolation_file)"
+if [[ ! -s $f ]]; then
+printf '{"default":false,"apps":{}}\n' >"$f"
+chmod 644 "$f" 2>/dev/null || true
+fi
+if ! jq empty "$f" 2>/dev/null; then
+warn "App isolation settings are invalid; resetting to defaults."
+printf '{"default":false,"apps":{}}\n' >"$f"
+chmod 644 "$f" 2>/dev/null || true
+fi
+}
+
+app_isolation_default() {
+app_isolation_init
+jq -r '.default // false' "$(app_isolation_file)" 2>/dev/null | tr -d '\n'
+}
+
+app_isolation_explicit() {
+app_isolation_init
+jq -r --arg a "${1:?}" '.apps[$a] // empty' "$(app_isolation_file)" 2>/dev/null | tr -d '\n'
+}
+
+app_isolation_get() {
+local a="${1:?}" v
+v="$(app_isolation_explicit "$a")"
+if [[ -z $v ]]; then
+app_isolation_default
+else
+printf '%s\n' "$v"
+fi
+}
+
+app_isolation_state_label() {
+if [[ ${1:-false} == true ]]; then
+printf 'Separated'
+else
+printf 'Combined'
+fi
+}
+
+app_isolation_summary() {
+app_isolation_init
+local def overrides
+def="$(app_isolation_default)"
+overrides="$(jq -r '.apps | length' "$(app_isolation_file)" 2>/dev/null || printf 0)"
+printf 'default: %s, overrides: %s' "$(app_isolation_state_label "$def")" "$overrides"
+}
+
+app_isolation_set_default() {
+local v="${1:?}" f tmp
+case "$v" in
+true|false) : ;;
+*) die "Expected true or false" ;;
+esac
+app_isolation_init
+f="$(app_isolation_file)"
+tmp="$(mktemp "${f}.tmp.XXXXXX")"
+if ! jq --argjson v "$v" '.default=$v' "$f" >"$tmp"; then
+rm -f -- "$tmp"
+die "Failed to update app isolation defaults"
+fi
+mv -f -- "$tmp" "$f"
+ok "Default app config isolation: $(app_isolation_state_label "$v")"
+}
+
+app_isolation_set() {
+local a="${1:?}" v="${2:?}" f tmp
+if [[ -z $a || $a == .* || $a == */* ]]; then
+die "Invalid app name: $a"
+fi
+app_isolation_init
+f="$(app_isolation_file)"
+if [[ $v == default || $v == inherit ]]; then
+tmp="$(mktemp "${f}.tmp.XXXXXX")"
+if ! jq --arg a "$a" 'del(.apps[$a])' "$f" >"$tmp"; then
+rm -f -- "$tmp"
+die "Failed to update app isolation override"
+fi
+mv -f -- "$tmp" "$f"
+ok "App '$a' now uses default"
+return 0
+fi
+case "$v" in
+true|false) : ;;
+*) die "Expected true, false, or default" ;;
+esac
+tmp="$(mktemp "${f}.tmp.XXXXXX")"
+if ! jq --arg a "$a" --argjson v "$v" '.apps[$a]=$v' "$f" >"$tmp"; then
+rm -f -- "$tmp"
+die "Failed to update app isolation override"
+fi
+mv -f -- "$tmp" "$f"
+ok "App '$a': $(app_isolation_state_label "$v")"
+}
+
+app_isolation_icon() {
+local a="${1:-}"
+case "$a" in
+hypr|hyprland) printf '🌊' ;;
+quickshell) printf '🐚' ;;
+foot) printf '🦶' ;;
+waybar) printf '📊' ;;
+rofi) printf '🚀' ;;
+kitty) printf '🐱' ;;
+alacritty) printf '⚡' ;;
+starship) printf '✨' ;;
+gtk-2.0|gtk-3.0|gtk-4.0|gtk) printf '🎨' ;;
+mako|dunst|swaync|notifications) printf '🔔' ;;
+qt5ct|qt6ct|qt) printf '⚙️' ;;
+Kvantum|kvantum) printf '🧩' ;;
+*) printf '📁' ;;
+esac
+}
+
+app_isolation_dot_apps() {
+local name="${1:?}" cfg d
+cfg="$DOTS_DIR/$name/config"
+[[ -d $cfg ]] || return 0
+shopt -s nullglob dotglob
+for d in "$cfg"/*; do
+[[ -d $d || -L $d ]] || continue
+basename -- "$d"
+done
+shopt -u nullglob dotglob
+}
+
+app_isolation_known_apps() {
+local d
+{
+for d in "$DOTS_DIR"/*; do
+[[ -d $d ]] || continue
+app_isolation_dot_apps "$(basename -- "$d")"
+done
+app_isolation_init
+jq -r '.apps | keys[]' "$(app_isolation_file)" 2>/dev/null
+} | grep -v '^$' | LC_ALL=C sort -u
+}
+
+app_isolation_apply_to_dot() {
+local name="${1:?}"
+registry_has "$name" 2>/dev/null || return 0
+local root cfg shared_root
+root="$DOTS_DIR/$name"
+cfg="$root/config"
+[[ -d $cfg ]] || return 0
+case "$(realpath -m -- "$cfg")" in
+"$(realpath -m -- "$DOTS_DIR")"/*) : ;;
+*) die "Refusing to manage unexpected path: $cfg" ;;
+esac
+app_isolation_init
+shared_root="$DOTS_DATA/shared-config"
+mkdir -p "$shared_root"
+
+local -a apps=()
+local a
+while IFS= read -r a; do
+[[ -n $a ]] && apps+=("$a")
+done < <(app_isolation_dot_apps "$name")
+
+while IFS= read -r a; do
+[[ -n $a ]] && apps+=("$a")
+done < <(jq -r '.apps | keys[]' "$(app_isolation_file)" 2>/dev/null)
+
+local -A seen=()
+for a in "${apps[@]}"; do
+[[ -z $a || -n ${seen[$a]:-} ]] && continue
+seen[$a]=1
+[[ $a == .* || $a == */* ]] && continue
+
+local mode target shared
+mode="$(app_isolation_get "$a")"
+target="$cfg/$a"
+shared="$shared_root/$a"
+
+if [[ $mode == true ]]; then
+if [[ -L $target ]]; then
+rm -f -- "$target"
+if [[ -d $shared ]]; then
+cp -a -- "$shared" "$target"
+else
+mkdir -p -- "$target"
+fi
+elif [[ ! -d $target ]]; then
+mkdir -p -- "$target"
+fi
+else
+if [[ -L $target ]]; then
+mkdir -p -- "$shared"
+local resolved
+resolved="$(readlink -f -- "$target" 2>/dev/null || true)"
+if [[ "$resolved" != "$(realpath -m -- "$shared")" ]]; then
+rm -f -- "$target"
+ln -s -- "$shared" "$target"
+fi
+elif [[ -d $target ]]; then
+mkdir -p -- "$shared"
+if [[ -n $(ls -A -- "$target" 2>/dev/null) ]]; then
+cp -a -- "$target"/. "$shared"/ 2>/dev/null || true
+fi
+rm -rf -- "$target"
+ln -s -- "$shared" "$target"
+elif [[ -e $target ]]; then
+warn "Skipping app '$a': $target is not a directory or symlink."
+else
+if [[ -n $(app_isolation_explicit "$a") ]]; then
+mkdir -p -- "$shared"
+ln -s -- "$shared" "$target"
+fi
+fi
+fi
+done
+}
+
+app_isolation_cmd() {
+local sub="${1:-help}"
+shift || true
+case "$sub" in
+list|status)
+app_isolation_init
+printf 'Default: %s\n' "$(app_isolation_state_label "$(app_isolation_default)")"
+printf 'Overrides:\n'
+local out
+out="$(jq -r '.apps | to_entries[] | "  " + .key + ": " + (if .value == true then "Separated" else "Combined" end)' "$(app_isolation_file)" 2>/dev/null)"
+if [[ -z $out ]]; then
+printf '  none\n'
+else
+printf '%s\n' "$out"
+fi
+;;
+default)
+app_isolation_set_default "${1:?Usage: dots app-isolation default true|false}"
+;;
+set)
+app_isolation_set "${1:?Usage: dots app-isolation set <app> true|false|default}" "${2:?Usage: dots app-isolation set <app> true|false|default}"
+;;
+apply)
+app_isolation_apply_to_dot "${1:?Usage: dots app-isolation apply <dots-name>}"
+ok "Applied app isolation to '${1:-}'"
+;;
+apps)
+app_isolation_apps_cmd "${1:-}"
+;;
+manager|menu|gui)
+app_isolation_manager
+;;
+help|--help|-h|*)
+cat <<EOF
+Usage: dots app-isolation <command>
+
+Commands:
+  list                       Show default and per-app overrides
+  default true|false         Set default isolation
+  set <app> true|false       Override an app
+  set <app> default          Remove an app override
+  apply <dots>               Apply isolation symlinks/directories to a DOTS
+  apps [<dots>]              List app config folders and isolation mode
+  manager                    Open interactive GUI manager
+EOF
+;;
+esac
+}
+
+app_isolation_apps_cmd() {
+local name="${1:-$(dots_current)}"
+if [[ -z $name ]]; then
+die "Usage: dots apps <dots-name>"
+fi
+registry_has "$name" || die "DOTS '$name' is not installed"
+local root a mode path
+root="$DOTS_DIR/$name"
+printf 'DOTS: %s\n' "$name"
+printf 'Config root: %s\n' "$root/config"
+printf '%-22s %-10s %s\n' APP MODE PATH
+while IFS= read -r a; do
+[[ -z $a ]] && continue
+mode="$(app_isolation_state_label "$(app_isolation_get "$a")")"
+path="$root/config/$a"
+if [[ -L $path ]]; then
+path="$path -> $(readlink -f -- "$path" 2>/dev/null || true)"
+fi
+printf '%-22s %-10s %s\n' "$a" "$mode" "$path"
+done < <(app_isolation_dot_apps "$name")
+}
+
+app_isolation_edit_app() {
+local app="${1:?}"
+app_isolation_init
+while true; do
+local def current explicit current_label icon
+def="$(app_isolation_default)"
+current="$(app_isolation_get "$app")"
+explicit="$(app_isolation_explicit "$app")"
+icon="$(app_isolation_icon "$app")"
+if [[ -z $explicit ]]; then
+current_label="default • $(app_isolation_state_label "$current")"
+else
+current_label="$(app_isolation_state_label "$current")"
+fi
+local -a opts=(
+"🗂  Separated (per-DOTS)"
+"🔗 Combined (shared)"
+"🧭 Use default ($(app_isolation_state_label "$def"))"
+"←  Back"
+)
+local idx rc=0
+idx="$(dots_gui_menu "$icon  $app • current: $current_label" "${opts[@]}")" || rc=$?
+if (( rc != 0 )); then
+return 0
+fi
+[[ -z $idx ]] && return 0
+case "$idx" in
+0) app_isolation_set "$app" true ;;
+1) app_isolation_set "$app" false ;;
+2) app_isolation_set "$app" default ;;
+3) return 0 ;;
+*) return 0 ;;
+esac
+done
+}
+
+app_isolation_manager() {
+app_isolation_init
+while true; do
+local def def_label a
+def="$(app_isolation_default)"
+def_label="$(app_isolation_state_label "$def")"
+local -a apps=()
+while IFS= read -r a; do
+[[ -n $a ]] && apps+=("$a")
+done < <(app_isolation_known_apps)
+
+local -a items=("⚙️  Default isolation: $def_label  •  toggle")
+for a in "${apps[@]}"; do
+local val explicit label icon
+val="$(app_isolation_get "$a")"
+explicit="$(app_isolation_explicit "$a")"
+icon="$(app_isolation_icon "$a")"
+if [[ -z $explicit ]]; then
+label="default • $(app_isolation_state_label "$val")"
+else
+label="$(app_isolation_state_label "$val")"
+fi
+items+=("$icon  $a  •  $label")
+done
+items+=("←  Back")
+
+local idx rc=0
+idx="$(dots_gui_menu "App config isolation" "${items[@]}")" || rc=$?
+if (( rc != 0 )); then
+return 0
+fi
+[[ -z $idx ]] && return 0
+
+if (( idx == ${#items[@]} - 1 )); then
+return 0
+fi
+
+if (( idx == 0 )); then
+if [[ $def == true ]]; then
+app_isolation_set_default false
+else
+app_isolation_set_default true
+fi
+continue
+fi
+
+a="${apps[$((idx-1))]}"
+app_isolation_edit_app "$a"
+done
+}
+
+app_isolation_guard_apply() {
+app_isolation_init
+local summary idx
+summary="$(app_isolation_summary)"
+local -a opts=(
+"✅ Continue to DOTS"
+"🧱 Check app config separation"
+"🚫 Cancel"
+)
+idx="$(dots_gui_menu "WARNING: $summary. Choose before entering DOTS." "${opts[@]}")" || return 1
+[[ -z $idx ]] && return 1
+case "$idx" in
+0) return 0 ;;
+1) app_isolation_manager; return 1 ;;
+*) return 1 ;;
+esac
+}
+RUNTIME_EOF
+}
+
+
+write_selector_sh() {
+    write_file "$DOTS_CORE/selector/selector.sh" 755 <<'RUNTIME_EOF'
+#!/usr/bin/env bash
+# DOTS! Manager — unified selector & settings UI
 set -eEuo pipefail
 
-KDS_DATA="${KDS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/KDS}"
-KDS_CONF="${KDS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/KDS}"
-export KDS_DATA KDS_CONF
+DOTS_DATA="${DOTS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/DOTS!}"
+DOTS_CONF="${DOTS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/DOTS!}"
+export DOTS_DATA DOTS_CONF
 
-. "$KDS_DATA/core/lib/core.sh"
-. "$KDS_DATA/core/lib/env.sh"
-. "$KDS_DATA/core/lib/dots.sh"
+. "$DOTS_DATA/core/lib/core.sh"
+. "$DOTS_DATA/core/lib/env.sh"
+. "$DOTS_DATA/core/lib/dots.sh"
+. "$DOTS_DATA/core/lib/app_isolation.sh"
 
 BOOT_MODE=false
 [[ ${1:-} == "--boot" ]] && BOOT_MODE=true
-if $BOOT_MODE; then
-    export KDS_UI_BOOT=1
-fi
+$BOOT_MODE && export DOTS_UI_BOOT=1
 
-_terminal_fallback() {
-    warn "Rofi unavailable - launching terminal selector"
-    if command -v foot >/dev/null 2>&1; then
-        exec foot --title "KDS Selector" \
-             -e "$KDS_DATA/core/selector/selector-cli.sh"
-    fi
+registry_init
+
+# ---- Rofi grid theme (big tiles) -----------------------------------------
+write_manager_theme() {
+    local cols="$1"
+    local f="$DOTS_CACHE/manager.rasi"
+    mkdir -p "$DOTS_CACHE"
+    cat >"$f" <<RASI
+* {
+    bg:      #1e1e2e;
+    bg-alt:  #313244;
+    fg:      #cdd6f4;
+    sub:     #a6adc8;
+    accent:  #89b4fa;
+    font:    "JetBrainsMono Nerd Font 12";
+    background-color: transparent;
+    text-color: @fg;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    spacing: 0;
+}
+window {
+    width: 980px;
+    location: center;
+    anchor: center;
+    background-color: @bg;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 18px;
+    padding: 18px;
+}
+mainbox { spacing: 14px; children: [ inputbar, listview ]; }
+inputbar {
+    background-color: @bg-alt;
+    border-radius: 10px;
+    padding: 10px 14px;
+    spacing: 10px;
+    children: [ prompt, entry ];
+}
+prompt { text-color: @accent; }
+entry  { text-color: @fg; placeholder: "Search DOTS..."; placeholder-color: @sub; }
+listview {
+    columns: ${cols};
+    lines: ${cols};
+    spacing: 10px;
+    fixed-height: true;
+    fixed-columns: true;
+    scrollbar: false;
+    dynamic: false;
+}
+element {
+    padding: 22px 18px;
+    border-radius: 12px;
+    background-color: @bg-alt;
+    text-color: @fg;
+}
+element selected {
+    background-color: @accent;
+    text-color: @bg;
+}
+element-text {
+    vertical-align: 0.5;
+    horizontal-align: 0.5;
+}
+RASI
+    printf '%s' "$f"
+}
+
+# ---- Terminal helper ------------------------------------------------------
+open_term() {
+    local title="$1"; shift
+    local cmd="$*"
     local t
+    if command -v foot >/dev/null 2>&1; then
+        foot -T "$title" -e bash -c "$cmd; echo; echo 'Press Enter to close'; read" &
+        return 0
+    fi
     for t in alacritty kitty ghostty wezterm konsole xterm; do
         command -v "$t" >/dev/null 2>&1 || continue
-        exec "$t" -e "$KDS_DATA/core/selector/selector-cli.sh"
+        "$t" -e bash -c "$cmd; echo; echo 'Press Enter to close'; read" &
+        return 0
+    done
+    kds_ui_info "No terminal emulator available (install foot)."
+    return 1
+}
+
+# ---- Settings submenu -----------------------------------------------------
+settings_import() {
+    local p
+    p="$(kds_ui_input "Path to DOTS directory (empty = cancel)")" || return 0
+    [[ -z $p ]] && return 0
+    [[ -d $p ]] || { kds_ui_info "Not a directory: $p"; return 0; }
+    if [[ ! -f $p/dots.json ]]; then
+        if confirm "No dots.json found. Run 'dots adopt' first?"; then
+            open_term "DOTS! Adopt" "dots adopt '$p'" || true
+        fi
+        [[ -f $p/dots.json ]] || return 0
+    fi
+    open_term "DOTS! Import" "dots install-local '$p'" || true
+}
+
+settings_adopt() {
+    local p
+    p="$(kds_ui_input "Path to DOTS directory (empty = cancel)")" || return 0
+    [[ -z $p ]] && return 0
+    open_term "DOTS! Adopt" "dots adopt '$p'" || true
+}
+
+settings_remove() {
+    local -a names=()
+    mapfile -t names < <(registry_names)
+    ((${#names[@]})) || { kds_ui_info "No DOTS installed."; return 0; }
+    local idx
+    idx="$(kds_ui_menu "Remove which DOTS?" "${names[@]}")" || return 0
+    dots_remove "${names[$idx]}" || true
+}
+
+settings_restore() {
+    local -a bks=()
+    shopt -s nullglob
+    local f
+    for f in "$DOTS_BACKUPS"/*.tar.gz; do bks+=("$(basename "$f")"); done
+    shopt -u nullglob
+    ((${#bks[@]})) || { kds_ui_info "No backups found."; return 0; }
+    local idx
+    idx="$(kds_ui_menu "Restore which backup?" "${bks[@]}")" || return 0
+    dots_restore "$DOTS_BACKUPS/${bks[$idx]}" || true
+}
+
+settings_dots_management() {
+local menu_cmd="kds_ui_menu"
+if declare -F dots_gui_menu >/dev/null 2>&1; then
+menu_cmd="dots_gui_menu"
+fi
+while true; do
+local -a items=(
+"📥  Import DOTS from directory"
+"🧩  Adopt DOTS (generate dots.json)"
+"📋  List installed DOTS"
+"💾  Backup current DOTS"
+"♻   Restore from backup"
+"🗑   Remove DOTS"
+"←  Back"
+)
+local idx rc=0
+idx="$($menu_cmd "DOTS management" "${items[@]}")" || rc=$?
+if (( rc != 0 )); then
+return 0
+fi
+[[ -z $idx ]] && return 0
+case $idx in
+0) settings_import ;;
+1) settings_adopt ;;
+2) if ! open_term "DOTS! List" "\"$DOTS_DATA/bin/dots\" list"; then
+local out
+out="$("$DOTS_DATA/bin/dots" list 2>&1 || true)"
+kds_ui_info "$out"
+fi ;;
+3) if "$DOTS_DATA/bin/dots" backup >/dev/null 2>&1; then
+kds_ui_info "Backup created."
+else
+kds_ui_info "Backup failed or no current DOTS set."
+fi ;;
+4) settings_restore ;;
+5) settings_remove ;;
+6) return 0 ;;
+*) return 0 ;;
+esac
+done
+}
+
+manager_settings() {
+local menu_cmd="kds_ui_menu"
+if declare -F dots_gui_menu >/dev/null 2>&1; then
+menu_cmd="dots_gui_menu"
+fi
+while true; do
+local -a items=(
+"🧱  App config isolation"
+"📦  DOTS management"
+"🩺  Check (doctor)"
+"🛡  Protection policy"
+"📖  Command cheat sheet"
+"⟳  Reset session state"
+"←  Back"
+)
+local idx rc=0
+idx="$($menu_cmd "Settings" "${items[@]}")" || rc=$?
+if (( rc != 0 )); then
+return 0
+fi
+[[ -z $idx ]] && return 0
+case $idx in
+0) if declare -F app_isolation_manager >/dev/null 2>&1; then
+app_isolation_manager
+else
+kds_ui_info "App isolation library not available."
+fi ;;
+1) settings_dots_management ;;
+2) if ! open_term "DOTS! Doctor" "\"$DOTS_DATA/bin/dots\" doctor"; then
+local out
+out="$("$DOTS_DATA/bin/dots" doctor 2>&1 || true)"
+kds_ui_info "$out"
+fi ;;
+3) if ! open_term "DOTS! Protection" "\"$DOTS_DATA/bin/dots\" protect list"; then
+local out
+out="$("$DOTS_DATA/bin/dots" protect list 2>&1 || true)"
+kds_ui_info "$out"
+fi ;;
+4) if ! open_term "DOTS! Commands" "\"$DOTS_DATA/bin/dots\" help"; then
+local out
+out="$("$DOTS_DATA/bin/dots" help 2>&1 || true)"
+kds_ui_info "$out"
+fi ;;
+5) if confirm "Reset session state?"; then
+dots_reset
+kds_ui_info "Session reset."
+fi ;;
+6) return 0 ;;
+*) return 0 ;;
+esac
+done
+}
+
+
+# ---- Terminal fallback (boot rescue) -------------------------------------
+boot_terminal_fallback() {
+    local t
+    if command -v foot >/dev/null 2>&1; then
+        exec foot -T "DOTS! Manager" -e "$DOTS_DATA/core/selector/selector-cli.sh"
+    fi
+    for t in alacritty kitty ghostty wezterm konsole xterm; do
+        command -v "$t" >/dev/null 2>&1 || continue
+        exec "$t" -e "$DOTS_DATA/core/selector/selector-cli.sh"
     done
     kds_ui_info "No rofi and no terminal available.
 Install:  sudo pacman -S rofi foot"
     exit 1
 }
 
-if $BOOT_MODE && ! command -v rofi >/dev/null 2>&1; then
-    _terminal_fallback
-fi
+# ---- Main grid ------------------------------------------------------------
+manager_main() {
+    while true; do
+        local -a names=()
+        mapfile -t names < <(registry_names)
 
-registry_init
+        local PENDING=""
+        [[ -r $DOTS_STATE/target ]] && \
+            PENDING="$(tr -d '\n' <"$DOTS_STATE/target" | head -c 64)"
 
-ACT_APPLY="__kds_apply__"
-ACT_CANCEL="__kds_cancel__"
-ACT_INSTALL="__kds_install__"
-ACT_ADOPT="__kds_adopt__"
-ACT_MANAGER="__kds_manager__"
-ACT_TERMINAL="__kds_terminal__"
-ACT_RELOAD="__kds_reload__"
-ACT_EXIT="__kds_exit__"
+        local cur
+        cur="$(dots_current)"
 
-open_terminal_action() {
-    if command -v foot >/dev/null 2>&1; then
-        foot -T "KDS Terminal" &
-        return 0
-    fi
-    local t
-    for t in alacritty kitty ghostty wezterm konsole xterm; do
-        command -v "$t" >/dev/null 2>&1 || continue
-        "$t" &
-        return 0
-    done
-    kds_ui_info "No terminal emulator available.
-Install:  sudo pacman -S foot"
-    return 1
-}
+        local -a entries=() actions=()
+        if [[ -n $PENDING ]]; then
+            entries+=("⚡  APPLY  →  ${PENDING}")
+            actions+=("apply")
+        fi
 
-install_action() {
-    local p
-    p="$(kds_ui_input "Path to DOTS directory (empty = cancel)")" || return 1
-    [[ -z $p ]] && return 1
-    if [[ ! -d $p ]]; then
-        kds_ui_info "Not a directory: $p"
-        return 1
-    fi
-    if [[ ! -f $p/kds.json ]]; then
-        if confirm "No kds.json found. Run 'kds adopt' first?"; then
-            if command -v foot >/dev/null 2>&1; then
-                foot -T "KDS Adopt" -e bash -c \
-                    "kds adopt '$p'; echo; echo 'Press Enter to close'; read"
+        local n desc
+        for n in "${names[@]}"; do
+            desc="$(registry_field "$n" description)"
+            if   [[ $n == "$cur"     ]]; then
+                entries+=("★ ${n}${desc:+ — $desc}")
+            elif [[ $n == "$PENDING" ]]; then
+                entries+=("◉ ${n}${desc:+ — $desc}")
             else
-                kds adopt "$p" 2>&1 | head -40
+                entries+=("${n}${desc:+ — $desc}")
             fi
+            actions+=("dot:$n")
+        done
+
+        if ((${#names[@]} == 0)); then
+            entries+=("∅  No DOTS installed")
+            actions+=("noop")
         fi
-        [[ -f $p/kds.json ]] || return 1
-    fi
-    if command -v foot >/dev/null 2>&1; then
-        foot -T "KDS Install" -e bash -c \
-            "kds install-local '$p'; echo; echo 'Press Enter to close'; read"
-    else
-        kds install-local "$p" 2>&1 | head -40
-    fi
-}
 
-manager_action() {
-    if command -v foot >/dev/null 2>&1; then
-        foot -T "KDS Manager" -e bash -c \
-            'kds manager; echo; echo "Press Enter to close"; read'
-    else
-        kds manager 2>/dev/null || true
-    fi
-}
-
-while true; do
-    mapfile -t names < <(registry_names)
-
-    PENDING=""
-    [[ -r $KDS_STATE/target ]] && PENDING="$(tr -d '\n' <"$KDS_STATE/target" | head -c 64)"
-
-    entries=()
-    actions=()
-
-    if [[ -n $PENDING ]]; then
-        entries+=("⚡  APPLY: switch to '$PENDING' (logout now)")
-        actions+=("$ACT_APPLY")
-        entries+=("────────────────────────────────────────────")
-        actions+=("$ACT_RELOAD")
-    fi
-
-    for n in "${names[@]}"; do
-        desc="$(registry_field "$n" description)"
-        if [[ $n == "$PENDING" ]]; then
-            entries+=("  ✓ $n  —  ${desc:-no description}")
-        else
-            entries+=("  $n  —  ${desc:-no description}")
+        entries+=("⚙  Settings")
+        actions+=("settings")
+        if [[ -n $PENDING ]]; then
+            entries+=("✗  Cancel pending")
+            actions+=("cancel")
         fi
-        actions+=("dot:$n")
-    done
-
-    if ((${#names[@]} == 0)); then
-        entries+=("⊕  Install DOTS from local directory")
-        actions+=("$ACT_INSTALL")
-        entries+=("⊕  Adopt DOTS (auto-generate kds.json)")
-        actions+=("$ACT_ADOPT")
-    fi
-
-    if [[ -n $PENDING ]]; then
-        entries+=("✗  Cancel selection")
-        actions+=("$ACT_CANCEL")
-    fi
-
-    entries+=("▣  Open Terminal")
-    actions+=("$ACT_TERMINAL")
-    entries+=("⚙  KDS Manager")
-    actions+=("$ACT_MANAGER")
-    entries+=("↻  Reload list")
-    actions+=("$ACT_RELOAD")
-
-    if [[ -n $PENDING ]]; then
-        entries+=("⏻  Exit to SDDM (discard pending)")
-    else
         entries+=("⏻  Exit to SDDM")
-    fi
-    actions+=("$ACT_EXIT")
+        actions+=("exit")
 
-    rc=0
-    idx="$(kds_ui_menu "KDS — Select DOTS" "${entries[@]}")" || rc=$?
-
-    if [[ $rc -ne 0 || -z ${idx:-} ]]; then
-        if $BOOT_MODE; then
-            open_terminal_action || true
+        # columns: fit dots nicely (4 dots = 4 cols, >4 = 4 cols x N rows)
+        local dot_count=${#names[@]} cols=1
+        if   (( dot_count == 0 )); then cols=2
+        elif (( dot_count <= 4 )); then cols=$dot_count
+        else                            cols=4
         fi
-        info "Cancelled."
-        exit 0
-    fi
 
-    if [[ $idx -lt 0 || $idx -ge ${#actions[@]} ]]; then
-        warn "Unexpected menu index: $idx"
-        continue
-    fi
+        local theme
+        theme="$(write_manager_theme "$cols")"
 
-    action="${actions[$idx]}"
+        local idx rc=0
+        idx="$(printf '%s\n' "${entries[@]}" | \
+            rofi -dmenu -i -no-custom -format i \
+                 -p "DOTS! Manager" -theme "$theme" 2>/dev/null)" || rc=$?
 
-    case "$action" in
-        dot:*)
-            choice="${action#dot:}"
-            printf '%s\n' "$choice" >"$KDS_STATE/target"
-            chmod 600 "$KDS_STATE/target"
-            info "Selected: $choice (pending)"
-            info "Click '⚡ APPLY' to logout, or '✗ Cancel' to discard."
-            continue
-            ;;
-        "$ACT_APPLY")
-            info "Applying '$PENDING' — logging out..."
-            hyprctl dispatch exit 2>/dev/null \
-                || pkill -TERM -x Hyprland 2>/dev/null \
-                || exit 0
+        if [[ $rc -ne 0 || -z ${idx:-} ]]; then
+            $BOOT_MODE && boot_terminal_fallback
             exit 0
-            ;;
-        "$ACT_CANCEL")
-            rm -f "$KDS_STATE/target"
-            info "Selection cancelled."
-            continue
-            ;;
-        "$ACT_INSTALL")
-            install_action || true
-            continue
-            ;;
-        "$ACT_ADOPT")
-            p="$(kds_ui_input "Path to DOTS directory")" || continue
-            [[ -z $p ]] && continue
-            if command -v foot >/dev/null 2>&1; then
-                foot -T "KDS Adopt" -e bash -c \
-                    "kds adopt '$p'; echo; echo 'Press Enter to close'; read"
-            else
-                kds adopt "$p" 2>&1 | head -40
-            fi
-            continue
-            ;;
-        "$ACT_TERMINAL")
-            open_terminal_action || true
-            continue
-            ;;
-        "$ACT_MANAGER")
-            manager_action || true
-            continue
-            ;;
-        "$ACT_RELOAD")
-            continue
-            ;;
-        "$ACT_EXIT")
-            rm -f "$KDS_STATE/target"
-            info "Exit to SDDM"
-            hyprctl dispatch exit 2>/dev/null || exit 0
-            exit 0
-            ;;
-        *)
-            warn "Unknown action: $action"
-            continue
-            ;;
-    esac
-done
+        fi
+
+        local action="${actions[$idx]}"
+        case "$action" in
+            apply)
+                info "Applying '${PENDING}' — logging out..."
+                hyprctl dispatch exit 2>/dev/null \
+                    || pkill -TERM -x Hyprland 2>/dev/null || exit 0
+                exit 0 ;;
+            dot:*)
+                local choice="${action#dot:}"
+                printf '%s\n' "$choice" >"$DOTS_STATE/target"
+                chmod 600 "$DOTS_STATE/target"
+                info "Selected '$choice' — click APPLY to logout." ;;
+            settings) manager_settings ;;
+            cancel)
+                rm -f "$DOTS_STATE/target"
+                info "Pending selection cancelled." ;;
+            exit)
+                rm -f "$DOTS_STATE/target"
+                hyprctl dispatch exit 2>/dev/null || exit 0
+                exit 0 ;;
+            noop) : ;;
+        esac
+    done
+}
+
+manager_main
 RUNTIME_EOF
 }
 
 write_selector_cli_sh() {
-    write_file "$KDS_CORE/selector/selector-cli.sh" 755 <<'RUNTIME_EOF'
+    write_file "$DOTS_CORE/selector/selector-cli.sh" 755 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
+# DOTS! Manager — terminal fallback
 set -eEuo pipefail
 
-KDS_DATA="${KDS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/KDS}"
-KDS_CONF="${KDS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/KDS}"
-export KDS_DATA KDS_CONF
-
-. "$KDS_DATA/core/lib/core.sh"
-. "$KDS_DATA/core/lib/env.sh"
-. "$KDS_DATA/core/lib/dots.sh"
-
-export KDS_UI=cli
+DOTS_DATA="${DOTS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/DOTS!}"
+DOTS_CONF="${DOTS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/DOTS!}"
+export DOTS_DATA DOTS_CONF
+. "$DOTS_DATA/core/lib/core.sh"
+. "$DOTS_DATA/core/lib/env.sh"
+. "$DOTS_DATA/core/lib/dots.sh"
+. "$DOTS_DATA/core/lib/app_isolation.sh"
+export DOTS_UI=cli
 registry_init
 
 while true; do
     clear 2>/dev/null || true
     echo "════════════════════════════════════════════"
-    echo "  KDS — Select DOTS (terminal fallback)"
+    echo "  DOTS! Manager (terminal fallback)"
     echo "════════════════════════════════════════════"
     echo ""
-
     mapfile -t names < <(registry_names)
+    PENDING=""
+    [[ -r $DOTS_STATE/target ]] && PENDING="$(tr -d '\n' <"$DOTS_STATE/target")"
+    cur="$(dots_current)"
+
     if ((${#names[@]} == 0)); then
         echo "  No DOTS installed."
         echo ""
-        echo "  From another TTY (Ctrl+Alt+F2):"
-        echo "    kds install-local <dir>"
-        echo ""
-        printf "  r = retry, q = exit session: "
+        printf "  [i] Import  [s] Settings  [q] Exit: "
         read -r ans || continue
         case "$ans" in
             q|quit|exit) hyprctl dispatch exit 2>/dev/null || exit 0 ;;
+            i|import)
+                printf "Path to DOTS directory: "
+                read -r p || continue
+                [[ -n $p && -d $p ]] && "$DOTS_DATA/bin/dots" install-local "$p"
+                ;;
+            s|settings) "$DOTS_DATA/bin/dots" manager ;;
         esac
         continue
     fi
 
-    for i in "${!names[@]}"; do
-        n="${names[$i]}"
+    local_i=0
+    for n in "${names[@]}"; do
+        local_i=$((local_i + 1))
         d="$(registry_field "$n" description)"
-        printf "  %2d) %-22s %s\n" "$((i+1))" "$n" "$d"
+        mark=" "
+        [[ $n == "$cur"     ]] && mark="*"
+        [[ $n == "$PENDING" ]] && mark="◉"
+        printf " %s %2d) %-22s %s\n" "$mark" "$local_i" "$n" "$d"
     done
     echo ""
-    printf "  Choice (number), r = refresh, q = exit session: "
+    [[ -n $PENDING ]] && echo "  Pending: $PENDING (press 'a' to apply)"
+    printf "  [1-9] Select  [a] Apply  [s] Settings  [q] Exit: "
     read -r ans || continue
 
     case "$ans" in
-        q|quit|exit)
-            hyprctl dispatch exit 2>/dev/null || exit 0
+        q|quit|exit) hyprctl dispatch exit 2>/dev/null || exit 0 ;;
+        a|apply)
+            if [[ -n $PENDING ]]; then
+                hyprctl dispatch exit 2>/dev/null || exit 0
+            fi
             ;;
-        r|refresh|"")
+        s|settings) "$DOTS_DATA/bin/dots" manager ;;
+        "")
             continue
             ;;
+        *)
+            if [[ $ans =~ ^[0-9]+$ ]] && (( ans >= 1 && ans <= ${#names[@]} )); then
+                choice="${names[$((ans-1))]}"
+                printf '%s\n' "$choice" >"$DOTS_STATE/target"
+                chmod 600 "$DOTS_STATE/target"
+                echo "✓ Selected: $choice"
+                sleep 0.3
+                hyprctl dispatch exit 2>/dev/null || exit 0
+                exit 0
+            fi
+            echo "  Invalid choice."
+            sleep 1
+            ;;
     esac
-
-    if [[ $ans =~ ^[0-9]+$ ]] && (( ans >= 1 && ans <= ${#names[@]} )); then
-        choice="${names[$((ans-1))]}"
-        printf '%s\n' "$choice" >"$KDS_STATE/target"
-        echo "✓ Selected: $choice"
-        sleep 0.5
-        hyprctl dispatch exit 2>/dev/null || exit 0
-        exit 0
-    fi
-    echo "  Invalid choice."
-    sleep 1
 done
 RUNTIME_EOF
 }
 
 write_manager_sh() {
-    write_file "$KDS_CORE/manager/manager.sh" 755 <<'RUNTIME_EOF'
+    write_file "$DOTS_CORE/manager/manager.sh" 755 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
-set -eEuo pipefail
-
-KDS_DATA="${KDS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/KDS}"
-KDS_CONF="${KDS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/KDS}"
-export KDS_DATA KDS_CONF
-
-. "$KDS_DATA/core/lib/core.sh"
-. "$KDS_DATA/core/lib/env.sh"
-. "$KDS_DATA/core/lib/dots.sh"
-
-registry_init
-
-pick_dot() {
-    mapfile -t names < <(registry_names)
-    ((${#names[@]})) || { kds_ui_info "No DOTS installed."; return 1; }
-    local entries=() n
-    for n in "${names[@]}"; do
-        entries+=("$n — $(registry_field "$n" description)")
-    done
-    local idx; idx="$(kds_ui_menu "$1" "${entries[@]}")" || return 1
-    printf '%s' "${names[$idx]}"
-}
-
-pause() { kds_ui_input "Press Enter to continue" >/dev/null || true; }
-
-manager_loop() {
-    local -a menu=(
-        "Launch DOTS (switch session)"
-        "Install DOTS from local directory"
-        "Adopt DOTS (auto-generate kds.json)"
-        "Remove DOTS"
-        "Backup current DOTS"
-        "Restore from backup"
-        "List installed DOTS"
-        "Reset session (escape hatch)"
-        "Doctor (check dependencies)"
-        "Show DOTS environment"
-        "Protection policy"
-        "Exit"
-    )
-    local idx choice name path
-    while true; do
-        idx="$(kds_ui_menu "KDS Manager" "${menu[@]}")" || return 0
-        choice="${menu[$idx]}"
-        case "$choice" in
-            "Launch DOTS (switch session)")
-                name="$(pick_dot "Which DOTS?")" || continue
-                dots_launch "$name"
-                if command -v hyprctl >/dev/null 2>&1 && confirm "Log out now to apply?"; then
-                    hyprctl dispatch exit 2>/dev/null || true
-                    return 0
-                fi
-                pause ;;
-            "Install DOTS from local directory")
-                path="$(kds_ui_input "Path to DOTS directory")" || continue
-                [[ -n $path ]] && dots_install_local "$path" || true
-                pause ;;
-            "Adopt DOTS (auto-generate kds.json)")
-                path="$(kds_ui_input "Path to DOTS directory")" || continue
-                [[ -n $path ]] && dots_adopt "$path" || true
-                pause ;;
-            "Remove DOTS")
-                name="$(pick_dot "Remove which DOTS?")" || continue
-                dots_remove "$name" || true
-                pause ;;
-            "Backup current DOTS")
-                dots_backup || true; pause ;;
-            "Restore from backup")
-                local -a bks=()
-                shopt -s nullglob
-                for f in "$KDS_BACKUPS"/*.tar.gz; do bks+=("$(basename "$f")"); done
-                shopt -u nullglob
-                ((${#bks[@]})) || { kds_ui_info "No backups found."; continue; }
-                idx="$(kds_ui_menu "Restore which backup?" "${bks[@]}")" || continue
-                dots_restore "$KDS_BACKUPS/${bks[$idx]}" || true
-                pause ;;
-            "List installed DOTS")
-                "$KDS_DATA/bin/kds" list; pause ;;
-            "Reset session (escape hatch)")
-                confirm "Reset session state to boot selector?" && dots_reset
-                pause ;;
-            "Doctor (check dependencies)")
-                "$KDS_DATA/bin/kds" doctor; pause ;;
-            "Show DOTS environment")
-                name="$(pick_dot "Environment for which DOTS?")" || continue
-                kds_env_snippet "$name" | sed 's/^/  /'; pause ;;
-            "Protection policy")
-                "$KDS_DATA/bin/kds" protect list; pause ;;
-            "Exit") return 0 ;;
-        esac
-    done
-}
-
-manager_loop
+# DOTS! Manager — alias to unified selector (backward compat)
+exec "$(dirname -- "$(readlink -f -- "$0")")/../selector/selector.sh" "$@"
 RUNTIME_EOF
 }
 
 write_kds_bin() {
-    write_file "$KDS_BIN/kds" 755 <<'RUNTIME_EOF'
+    write_file "$DOTS_BIN/dots" 755 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
 set -eEuo pipefail
-KDS_DATA="${KDS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/KDS}"
-export KDS_DATA
-. "$KDS_DATA/core/lib/core.sh"
-. "$KDS_DATA/core/lib/env.sh"
-. "$KDS_DATA/core/lib/dots.sh"
+DOTS_DATA="${DOTS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/DOTS!}"
+export DOTS_DATA
+. "$DOTS_DATA/core/lib/core.sh"
+. "$DOTS_DATA/core/lib/env.sh"
+. "$DOTS_DATA/core/lib/dots.sh"
+. "$DOTS_DATA/core/lib/app_isolation.sh"
 
 usage() {
     cat <<EOF
-KDS — Khidir DOTS System  v$(tr -d '\n' <"$KDS_DATA/VERSION")
+DOTS! Manager  v$(tr -d '\n' <"$DOTS_DATA/VERSION")
 
-Usage: kds <command> [args]
+Usage: dots <command> [args]
 
   list | ls                   List installed DOTS
-  adopt <dir>                 Auto-generate kds.json for a DOTS without one
-  install-local <dir>         Install a DOTS from a local directory
+  adopt <dir>                 Auto-generate dots.json for a DOTS without one
+  install-local|import <dir>  Install a DOTS from a local directory
   remove <name> | rm          Remove a DOTS and its configuration
   launch <name>               Set the target DOTS (logout to apply)
   reset                       Reset session state
@@ -1198,8 +1742,8 @@ Usage: kds <command> [args]
   env <name>                  Print the environment that activates a DOTS
   backup [<name>]             Create a local tar.gz backup
   restore <file.tar.gz>       Restore a backup
-  selector                    Launch the Rofi DOTS selector
-  manager                     Launch the KDS Manager menu
+  selector                    Launch DOTS! Manager (grid)
+  manager                     Launch DOTS! Manager (alias)
   protect list                Show protected global paths
   protect check <path>        Exit 0 if protected, 1 otherwise
   doctor                      Check runtime dependencies
@@ -1211,9 +1755,9 @@ EOF
 cmd_list() {
     registry_init
     if [[ $(jq -r '.dots | to_entries[] | select(.value.internal != true) | .key' \
-             "$KDS_REGISTRY" | wc -l) -eq 0 ]]; then
+             "$DOTS_REGISTRY" | wc -l) -eq 0 ]]; then
         printf 'No DOTS installed.\n'
-        printf 'Install one:  kds adopt <dir>  then  kds install-local <dir>\n'
+        printf 'Install one:  dots adopt <dir>  then  dots install-local <dir>\n'
         return 0
     fi
     local cur; cur="$(dots_current)"
@@ -1246,14 +1790,14 @@ cmd_doctor() {
             printf '  warn    %s (optional)\n' "$b"
         fi
     done
-    printf '\n  KDS_DATA : %s\n  KDS_CONF : %s\n' "$KDS_DATA" "$KDS_CONF"
+    printf '\n  DOTS_DATA : %s\n  DOTS_CONF : %s\n' "$DOTS_DATA" "$DOTS_CONF"
     local session_found=0 f
-    for f in /usr/share/wayland-sessions/kds.desktop \
-             /usr/local/share/wayland-sessions/kds.desktop \
-             "$HOME/.local/share/wayland-sessions/kds.desktop"; do
+    for f in /usr/share/wayland-sessions/dots.desktop \
+             /usr/local/share/wayland-sessions/dots.desktop \
+             "$HOME/.local/share/wayland-sessions/dots.desktop"; do
         [[ -f $f ]] && { printf '  session  : %s\n' "$f"; session_found=1; }
     done
-    [[ $session_found == 0 ]] && printf '  session  : MISSING (SDDM will not show KDS)\n'
+    [[ $session_found == 0 ]] && printf '  session  : MISSING (SDDM will not show DOTS!)\n'
     (( fail )) && return 1 || return 0
 }
 
@@ -1262,11 +1806,11 @@ cmd_protect() {
     case "${1:-list}" in
         list)
             printf 'Protected global paths:\n'
-            printf '  %s\n' "${KDS_PROTECTED_PATHS[@]}" ;;
+            printf '  %s\n' "${DOTS_PROTECTED_PATHS[@]}" ;;
         check)
-            [[ -n ${2:-} ]] || die "Usage: kds protect check <path>"
+            [[ -n ${2:-} ]] || die "Usage: dots protect check <path>"
             if kds_protect_check "$2"; then
-                printf 'PROTECTED (%s): %s\n' "$KDS_PROTECT_REASON" "$2"
+                printf 'PROTECTED (%s): %s\n' "$DOTS_PROTECT_REASON" "$2"
             else
                 printf 'NOT protected: %s\n' "$2"; return 1
             fi ;;
@@ -1274,13 +1818,13 @@ cmd_protect() {
     esac
 }
 
-[[ -d $KDS_DATA ]] || die "KDS is not installed at $KDS_DATA"
+[[ -d $DOTS_DATA ]] || die "DOTS! is not installed at $DOTS_DATA"
 
 cmd="${1:-help}"; shift || true
 case "$cmd" in
     list|ls)        registry_init; cmd_list ;;
     adopt)          registry_init; dots_adopt "${1:-}" ;;
-    install-local)  registry_init; dots_install_local "${1:-}" ;;
+    install-local|import) registry_init; dots_install_local "${1:-}" ;;
     remove|rm)      registry_init; dots_remove "${1:-}" ;;
     launch)         registry_init; dots_launch "${1:-}" "${2:-}" ;;
     reset)          registry_init; dots_reset ;;
@@ -1288,36 +1832,37 @@ case "$cmd" in
     env)            registry_init; kds_env_snippet "${1:?DOTS name required}" ;;
     backup)         registry_init; dots_backup "${1:-}" ;;
     restore)        registry_init; dots_restore "${1:-}" ;;
-    selector)       exec "$KDS_CORE/selector/selector.sh" ;;
-    manager)        exec "$KDS_CORE/manager/manager.sh" ;;
+    selector)       exec "$DOTS_CORE/selector/selector.sh" ;;
+    manager)        exec "$DOTS_CORE/manager/manager.sh" ;;
     protect)        cmd_protect "$@" ;;
     doctor)         cmd_doctor ;;
-    version|--version|-v) printf 'KDS %s\n' "$(tr -d '\n' <"$KDS_DATA/VERSION")" ;;
-    help|--help|-h|"") usage ;;
+    version|--version|-v) printf 'DOTS! %s\n' "$(tr -d '\n' <"$DOTS_DATA/VERSION")" ;;
+    help|--help|-h) usage ;;
+    "") exec "$DOTS_CORE/selector/selector.sh" ;;
     *) err "Unknown command: $cmd"; usage; exit 2 ;;
 esac
 RUNTIME_EOF
 }
 
 write_kds_launch() {
-    write_file "$KDS_BIN/kds-launch" 755 <<'RUNTIME_EOF'
+    write_file "$DOTS_BIN/dots-launch" 755 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
-# KDS session launcher v1.5.0
+# DOTS! session launcher v1.9.1
 # Stage 1: spawn Hyprland with explicit -c config, spawn selector from bash
 # Stage 2: read state/target, relaunch with that DOTS
 set -Eeuo pipefail
 
-KDS_DATA="${KDS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/KDS}"
-STATE="$KDS_DATA/state"
-DOTS="$KDS_DATA/dots"
-BASE_DOT="_kds-base"
-LOG="$KDS_DATA/logs/kds.log"
+DOTS_DATA="${DOTS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/DOTS!}"
+STATE="$DOTS_DATA/state"
+DOTS="$DOTS_DATA/dots"
+BASE_DOT="_dots-base"
+LOG="$DOTS_DATA/logs/dots.log"
 
-mkdir -p "$STATE" "$KDS_DATA/logs"
+mkdir -p "$STATE" "$DOTS_DATA/logs"
 log() { printf '%s [LAUNCH] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$LOG" 2>/dev/null || true; }
 
-log "=== kds-launch v1.5.0 ==="
-log "KDS_DATA=$KDS_DATA"
+log "=== dots-launch v1.9.1"
+log "DOTS_DATA=$DOTS_DATA"
 
 BASE_DIR="$DOTS/$BASE_DOT"
 BASE_CFG_DIR="$BASE_DIR/config/hypr"
@@ -1357,9 +1902,9 @@ env \
     XDG_DATA_DIRS="$BASE_DIR/data:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
     XDG_CURRENT_DESKTOP="Hyprland" \
     XDG_SESSION_DESKTOP="Hyprland" \
-    DESKTOP_SESSION="kds" \
-    KDS_DOT_NAME="$BASE_DOT" \
-    KDS_DOT_ROOT="$BASE_DIR" \
+    DESKTOP_SESSION="dots" \
+    DOTS_DOT_NAME="$BASE_DOT" \
+    DOTS_DOT_ROOT="$BASE_DIR" \
     Hyprland -c "$BASE_CFG" &
 HYPR_PID=$!
 log "Hyprland PID=$HYPR_PID"
@@ -1391,10 +1936,10 @@ fi
 
 sleep 2  # let compositor stabilize
 
-log "Spawning kds-selector --boot"
-env PATH="$KDS_DATA/bin:$HOME/.local/bin:$PATH" KDS_DATA="$KDS_DATA" \
-    "$KDS_DATA/bin/kds-selector" --boot \
-    >>"$KDS_DATA/logs/selector-boot.log" 2>&1 &
+log "Spawning dots-selector --boot"
+env PATH="$DOTS_DATA/bin:$HOME/.local/bin:$PATH" DOTS_DATA="$DOTS_DATA" \
+    "$DOTS_DATA/bin/dots-selector" --boot \
+    >>"$DOTS_DATA/logs/selector-boot.log" 2>&1 &
 SEL_PID=$!
 log "Selector PID=$SEL_PID"
 
@@ -1406,10 +1951,10 @@ if ! kill -0 $SEL_PID 2>/dev/null; then
         XDG_STATE_HOME="$BASE_DIR/state" \
         XDG_CACHE_HOME="$BASE_DIR/cache" \
         WAYLAND_DISPLAY="$WL_DISPLAY" \
-        KDS_DATA="$KDS_DATA" \
-        KDS_DOT_NAME="$BASE_DOT" \
-        KDS_DOT_ROOT="$BASE_DIR" \
-        foot -T "KDS Emergency" -e bash &
+        DOTS_DATA="$DOTS_DATA" \
+        DOTS_DOT_NAME="$BASE_DOT" \
+        DOTS_DOT_ROOT="$BASE_DIR" \
+        foot -T "DOTS! Emergency" -e bash &
 fi
 
 wait $HYPR_PID
@@ -1455,8 +2000,8 @@ if [[ -n $DOT_CFG ]]; then
         XDG_CURRENT_DESKTOP="Hyprland" \
         XDG_SESSION_DESKTOP="Hyprland" \
         DESKTOP_SESSION="$target" \
-        KDS_DOT_NAME="$target" \
-        KDS_DOT_ROOT="$dot_dir" \
+        DOTS_DOT_NAME="$target" \
+        DOTS_DOT_ROOT="$dot_dir" \
         Hyprland "${DOT_ARGS[@]}"
 else
     log "Stage 2: Hyprland (auto-detect config)"
@@ -1468,27 +2013,27 @@ else
         XDG_CURRENT_DESKTOP="Hyprland" \
         XDG_SESSION_DESKTOP="Hyprland" \
         DESKTOP_SESSION="$target" \
-        KDS_DOT_NAME="$target" \
-        KDS_DOT_ROOT="$dot_dir" \
+        DOTS_DOT_NAME="$target" \
+        DOTS_DOT_ROOT="$dot_dir" \
         Hyprland
 fi
 RUNTIME_EOF
 }
 
 write_wrappers() {
-    write_file "$KDS_BIN/kds-selector" 755 <<'RUNTIME_EOF'
+    write_file "$DOTS_BIN/dots-selector" 755 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
-exec "$(dirname -- "$(readlink -f -- "$0")")/kds" selector
+exec "$(dirname -- "$(readlink -f -- "$0")")/dots" selector
 RUNTIME_EOF
-    write_file "$KDS_BIN/kds-manager" 755 <<'RUNTIME_EOF'
+    write_file "$DOTS_BIN/dots-manager" 755 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
-exec "$(dirname -- "$(readlink -f -- "$0")")/kds" manager
+exec "$(dirname -- "$(readlink -f -- "$0")")/dots" manager
 RUNTIME_EOF
 }
 
 write_base_dots() {
-    mkdir -p "$KDS_DOTS/_kds-base"/{config/hypr,data,state,cache}
-    chmod 700 "$KDS_DOTS/_kds-base/state" "$KDS_DOTS/_kds-base/cache"
+    mkdir -p "$DOTS_DIR/_dots-base"/{config/hypr,data,state,cache}
+    chmod 700 "$DOTS_DIR/_dots-base/state" "$DOTS_DIR/_dots-base/cache"
 
     local hypr_format="conf"
     local pl pc
@@ -1501,12 +2046,12 @@ write_base_dots() {
     rm -f "$pl" "$pc"
     info "Hyprland config format: $hypr_format"
 
-    write_file "$KDS_DOTS/_kds-base/kds.json" 644 <<JSONEOF
+    write_file "$DOTS_DIR/_dots-base/dots.json" 644 <<JSONEOF
 {
   "schema": 1,
-  "name": "_kds-base",
-  "version": "$KDS_VERSION",
-  "description": "KDS boot session (blank + selector spawned by kds-launch)",
+  "name": "_dots-base",
+  "version": "$DOTS_VERSION",
+  "description": "DOTS! boot session (blank + selector spawned by dots-launch)",
   "internal": true,
   "isolation": { "data": false },
   "dependencies": ["hyprland"],
@@ -1517,15 +2062,15 @@ write_base_dots() {
 JSONEOF
 
     if [[ $hypr_format == lua ]]; then
-        rm -f "$KDS_DOTS/_kds-base/config/hypr/hyprland.conf"
-        write_file "$KDS_DOTS/_kds-base/config/hypr/hyprland.lua" 644 <<'LUAEOF'
--- KDS boot session - intentionally blank.
--- kds-launch spawns the selector; this file only needs to parse.
+        rm -f "$DOTS_DIR/_dots-base/config/hypr/hyprland.conf"
+        write_file "$DOTS_DIR/_dots-base/config/hypr/hyprland.lua" 644 <<'LUAEOF'
+-- DOTS! boot session - intentionally blank.
+-- dots-launch spawns the selector; this file only needs to parse.
 LUAEOF
         ok "Base config: hyprland.lua (blank, selector spawned externally)"
     else
-        rm -f "$KDS_DOTS/_kds-base/config/hypr/hyprland.lua"
-        write_file "$KDS_DOTS/_kds-base/config/hypr/hyprland.conf" 644 <<'CONFEOF'
+        rm -f "$DOTS_DIR/_dots-base/config/hypr/hyprland.lua"
+        write_file "$DOTS_DIR/_dots-base/config/hypr/hyprland.conf" 644 <<'CONFEOF'
 monitor=,preferred,auto,1
 CONFEOF
         ok "Base config: hyprland.conf (blank)"
@@ -1533,44 +2078,28 @@ CONFEOF
 }
 
 write_registry() {
-    local installed_at; installed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    local base_json
-    base_json="$(jq -nc \
-        --arg installed "$installed_at" \
-        --arg path "$KDS_DOTS/_kds-base" \
-        --arg ver "$KDS_VERSION" '
-        {
-            "_kds-base": {
-                name:         "_kds-base",
-                version:      $ver,
-                description:  "KDS base session",
-                internal:     true,
-                path:         $path,
-                installed_at: $installed
-            }
-        }')"
-    printf '{"schema":1,"dots":%s}\n' "$base_json" >"$KDS_REGISTRY"
-    jq empty "$KDS_REGISTRY" || die "Registry JSON invalid after init"
+    printf '{"schema":1,"dots":{}}\n' >"$DOTS_REGISTRY"
+    jq empty "$DOTS_REGISTRY" || die "Registry JSON invalid after init"
 }
 
 # ============================================================================
 # SESSION FILE
 # ============================================================================
 write_session_file() {
-    step "SDDM" "Installing KDS session entry (SDDM config untouched)"
+    step "SDDM" "Installing DOTS! session entry (SDDM config untouched)"
 
     local content
     content="[Desktop Entry]
-Name=KDS (Hyprland)
-Comment=Hyprland via Khidir DOTS System
-Exec=$KDS_BIN/kds-launch
+Name=DOTS! (Hyprland)
+Comment=Hyprland via DOTS! Manager
+Exec=$DOTS_BIN/dots-launch
 Type=Application
 DesktopNames=Hyprland"
 
     local installed=""
     local dir
-    for dir in "${KDS_SESSION_DIRS[@]}"; do
-        local target="$dir/kds.desktop"
+    for dir in "${DOTS_SESSION_DIRS[@]}"; do
+        local target="$dir/dots.desktop"
         if [[ -f $target ]]; then
             local bak="$target.bak-$(date +%s)"
             if sudo cp -a "$target" "$bak" 2>/dev/null; then
@@ -1588,37 +2117,38 @@ DesktopNames=Hyprland"
 
     if [[ -z $installed ]]; then
         warn "Could not write to any system session directory."
-        warn "Falling back to user directory — SDDM may NOT show KDS."
+        warn "Falling back to user directory — SDDM may NOT show DOTS!."
         local user_dir="$HOME/.local/share/wayland-sessions"
         mkdir -p "$user_dir"
-        printf '%s\n' "$content" >"$user_dir/kds.desktop"
-        chmod 644 "$user_dir/kds.desktop"
-        installed="$user_dir/kds.desktop"
+        printf '%s\n' "$content" >"$user_dir/dots.desktop"
+        chmod 644 "$user_dir/dots.desktop"
+        installed="$user_dir/dots.desktop"
         warn "Session installed: $installed"
-        warn "If KDS does not appear in SDDM, run:"
+        warn "If DOTS! does not appear in SDDM, run:"
         warn "  sudo cp $installed /usr/share/wayland-sessions/"
     fi
 
-    if [[ $installed != "$KDS_OLD_USER_SESSION" ]] \
-       && [[ -f $KDS_OLD_USER_SESSION ]]; then
-        rm -f "$KDS_OLD_USER_SESSION"
-        info "Removed obsolete user-level session: $KDS_OLD_USER_SESSION"
+    if [[ $installed != "$DOTS_OLD_USER_SESSION" ]] \
+       && [[ -f $DOTS_OLD_USER_SESSION ]]; then
+        rm -f "$DOTS_OLD_USER_SESSION"
+        info "Removed obsolete user-level session: $DOTS_OLD_USER_SESSION"
     fi
 }
 
 link_bins() {
-    mkdir -p "$KDS_USER_BIN"
+    mkdir -p "$DOTS_USER_BIN"
     local e
-    for e in kds kds-selector kds-manager kds-launch; do
-        ln -sfn "$KDS_BIN/$e" "$KDS_USER_BIN/$e"
+    for e in dots dots-selector dots-manager dots-launch; do
+        ln -sfn "$DOTS_BIN/$e" "$DOTS_USER_BIN/$e"
     done
 }
 
 write_all_runtime() {
-    step "CORE" "Writing KDS runtime modules"
+    step "CORE" "Writing DOTS! runtime modules"
     write_core_lib
     write_env_lib
     write_dots_lib
+    write_app_isolation_lib
     write_protection_conf
     write_kds_conf
     write_selector_sh
@@ -1627,8 +2157,8 @@ write_all_runtime() {
     write_kds_bin
     write_kds_launch
     write_wrappers
-    printf '%s\n' "$KDS_VERSION" >"$KDS_DATA/VERSION"
-    chmod 644 "$KDS_DATA/VERSION"
+    printf '%s\n' "$DOTS_VERSION" >"$DOTS_DATA/VERSION"
+    chmod 644 "$DOTS_DATA/VERSION"
     ok "Runtime modules written"
 }
 
@@ -1636,8 +2166,8 @@ write_all_runtime() {
 # REGISTRY MIGRATION
 # ============================================================================
 migrate_registry() {
-    [[ -f $KDS_REGISTRY ]] || return 0
-    local tmp; tmp="$(mktemp "${KDS_REGISTRY}.mig.XXXXXX")"
+    [[ -f $DOTS_REGISTRY ]] || return 0
+    local tmp; tmp="$(mktemp "${DOTS_REGISTRY}.mig.XXXXXX")"
     if jq '
         .schema = 1
         | .dots = (.dots // {})
@@ -1649,8 +2179,8 @@ migrate_registry() {
                 | .dependencies = (.dependencies // [])
             )
         )
-    ' "$KDS_REGISTRY" >"$tmp"; then
-        mv -f "$tmp" "$KDS_REGISTRY"
+    ' "$DOTS_REGISTRY" >"$tmp"; then
+        mv -f "$tmp" "$DOTS_REGISTRY"
         ok "Registry migrated to current schema"
     else
         rm -f "$tmp"
@@ -1672,72 +2202,72 @@ validate_install() {
     done
 
     local d
-    for d in "$KDS_CORE/lib" "$KDS_CORE/selector" "$KDS_CORE/manager" \
-             "$KDS_CORE/protection" "$KDS_CORE/config" \
-             "$KDS_DOTS" "$KDS_BACKUPS" "$KDS_LOGS" "$KDS_CACHE" \
-             "$KDS_SETTINGS" "$KDS_STATE" "$KDS_BIN"; do
+    for d in "$DOTS_CORE/lib" "$DOTS_CORE/selector" "$DOTS_CORE/manager" \
+             "$DOTS_CORE/protection" "$DOTS_CORE/config" \
+             "$DOTS_DIR" "$DOTS_BACKUPS" "$DOTS_LOGS" "$DOTS_CACHE" \
+             "$DOTS_SETTINGS" "$DOTS_STATE" "$DOTS_BIN"; do
         if [[ -d $d ]]; then ok "Dir: $d"
         else err "Missing dir: $d"; failed=1; fi
     done
 
     local e
-    for e in kds kds-selector kds-manager kds-launch; do
-        if [[ -x $KDS_BIN/$e ]]; then ok "Exec: $KDS_BIN/$e"
-        else err "Missing exec: $KDS_BIN/$e"; failed=1; fi
+    for e in dots dots-selector dots-manager dots-launch; do
+        if [[ -x $DOTS_BIN/$e ]]; then ok "Exec: $DOTS_BIN/$e"
+        else err "Missing exec: $DOTS_BIN/$e"; failed=1; fi
     done
 
-    if [[ -x $KDS_CORE/selector/selector-cli.sh ]]; then
-        ok "Exec: $KDS_CORE/selector/selector-cli.sh"
+    if [[ -x $DOTS_CORE/selector/selector-cli.sh ]]; then
+        ok "Exec: $DOTS_CORE/selector/selector-cli.sh"
     else err "Missing selector-cli.sh"; failed=1; fi
 
-    if jq empty "$KDS_REGISTRY" 2>/dev/null; then ok "Registry is valid JSON"
+    if jq empty "$DOTS_REGISTRY" 2>/dev/null; then ok "Registry is valid JSON"
     else err "Registry JSON invalid"; failed=1; fi
 
-    local base_conf="$KDS_DOTS/_kds-base/config/hypr/hyprland.conf"
-    local base_lua="$KDS_DOTS/_kds-base/config/hypr/hyprland.lua"
+    local base_conf="$DOTS_DIR/_dots-base/config/hypr/hyprland.conf"
+    local base_lua="$DOTS_DIR/_dots-base/config/hypr/hyprland.lua"
     local base_file=""
     [[ -f $base_lua  ]] && base_file="$base_lua"
     [[ -z $base_file && -f $base_conf ]] && base_file="$base_conf"
     if [[ -n $base_file ]]; then
         ok "Base DOTS present ($base_file)"
-    local launch_script="$KDS_BIN/kds-launch"
+    local launch_script="$DOTS_BIN/dots-launch"
     if [[ -x $launch_script ]]; then
-        if grep -q 'kds-selector --boot' "$launch_script"; then
-            ok "kds-launch spawns boot selector"
+        if grep -q 'dots-selector --boot' "$launch_script"; then
+            ok "dots-launch spawns boot selector"
         else
-            err "kds-launch does not spawn boot selector"; failed=1
+            err "dots-launch does not spawn boot selector"; failed=1
         fi
         if grep -q 'Hyprland -c' "$launch_script"; then
-            ok "kds-launch passes explicit config to Hyprland"
+            ok "dots-launch passes explicit config to Hyprland"
         else
-            err "kds-launch does not pass explicit config"; failed=1
+            err "dots-launch does not pass explicit config"; failed=1
         fi
     else
-        err "kds-launch missing"; failed=1
+        err "dots-launch missing"; failed=1
     fi
     else
         err "Base DOTS missing (no hyprland.lua or hyprland.conf)"; failed=1
     fi
 
     local sf found=0
-    for sf in /usr/share/wayland-sessions/kds.desktop \
-              /usr/local/share/wayland-sessions/kds.desktop \
-              "$HOME/.local/share/wayland-sessions/kds.desktop"; do
+    for sf in /usr/share/wayland-sessions/dots.desktop \
+              /usr/local/share/wayland-sessions/dots.desktop \
+              "$HOME/.local/share/wayland-sessions/dots.desktop"; do
         [[ -f $sf ]] && { ok "Session entry: $sf"; found=1; }
     done
-    [[ $found == 0 ]] && { err "No session file — KDS will NOT appear in SDDM"; failed=1; }
+    [[ $found == 0 ]] && { err "No session file — DOTS! will NOT appear in SDDM"; failed=1; }
 
-    if "$KDS_BIN/kds" --version >/dev/null 2>&1; then ok "kds --version works"
-    else err "kds --version failed"; failed=1; fi
+    if "$DOTS_BIN/dots" --version >/dev/null 2>&1; then ok "dots --version works"
+    else err "dots --version failed"; failed=1; fi
 
     command -v rofi >/dev/null 2>&1 && ok "rofi available" || { err "rofi missing"; failed=1; }
     command -v foot >/dev/null 2>&1 && ok "foot available" || { err "foot missing"; failed=1; }
 
     if pkg_installed sddm; then
         if pacman -Qkk sddm >/dev/null 2>&1; then
-            ok "SDDM package files intact (untouched by KDS)"
+            ok "SDDM package files intact (untouched by DOTS!)"
         else
-            warn "SDDM files may have been modified outside KDS — review manually."
+            warn "SDDM files may have been modified outside DOTS! — review manually."
         fi
     fi
 
@@ -1758,29 +2288,29 @@ do_install() {
     require_tools
 
     local is_update=false old_version=""
-    if [[ -f $KDS_DATA/VERSION ]]; then
+    if [[ -f $DOTS_DATA/VERSION ]]; then
         is_update=true
-        old_version="$(tr -d '\n' <"$KDS_DATA/VERSION" 2>/dev/null || echo '?')"
-        step "UPD" "Existing KDS detected: v$old_version"
-        info "New version   : v$KDS_VERSION"
+        old_version="$(tr -d '\n' <"$DOTS_DATA/VERSION" 2>/dev/null || echo '?')"
+        step "UPD" "Existing DOTS! detected: v$old_version"
+        info "New version   : v$DOTS_VERSION"
         info "Preserved     : dots/, backups/, registry.json, state/, logs/"
         info "Overwritten   : bin/, core/"
         say ""
-        if [[ ${KDS_SKIP_UPDATE_CONFIRM:-0} != 1 ]]; then
+        if [[ ${DOTS_SKIP_UPDATE_CONFIRM:-0} != 1 ]]; then
             confirm "Continue with update/reinstall?" \
                 || { info "Aborted."; return 1; }
         fi
-        if [[ -f $KDS_REGISTRY ]]; then
-            mkdir -p "$KDS_BACKUPS"
-            local bak="$KDS_BACKUPS/registry-$(date +%Y%m%d-%H%M%S).json"
-            cp -a "$KDS_REGISTRY" "$bak"
+        if [[ -f $DOTS_REGISTRY ]]; then
+            mkdir -p "$DOTS_BACKUPS"
+            local bak="$DOTS_BACKUPS/registry-$(date +%Y%m%d-%H%M%S).json"
+            cp -a "$DOTS_REGISTRY" "$bak"
             ok "Registry backed up: $bak"
         fi
     fi
 
-    step "DIR" "Creating KDS directory structure"
+    step "DIR" "Creating DOTS! directory structure"
     mkdir_tree
-    ok "Directories ready at $KDS_DATA"
+    ok "Directories ready at $DOTS_DATA"
 
     step "PKG" "Checking and installing dependencies"
     ensure_packages "${REQUIRED_PKGS[@]}"
@@ -1789,34 +2319,27 @@ do_install() {
 
     step "DOTS" "Preparing base session and DOTS registry"
     write_base_dots
-    if [[ ! -f $KDS_REGISTRY ]]; then
+    if [[ ! -f $DOTS_REGISTRY ]]; then
         write_registry
     else
         migrate_registry
-        # Always refresh _kds-base entry to current version
+        # _dots-base is infrastructure, not a DOTS — drop any legacy entry
         local tmp; tmp="$(mktemp)"
-        jq --arg installed "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-           --arg path "$KDS_DOTS/_kds-base" \
-           --arg ver "$KDS_VERSION" \
-           '.dots["_kds-base"] = {
-              name:"_kds-base", version:$ver,
-              description:"KDS base session", internal:true,
-              path:$path, installed_at:$installed
-           }' "$KDS_REGISTRY" >"$tmp" \
-            && mv -f "$tmp" "$KDS_REGISTRY"
-        jq empty "$KDS_REGISTRY" || die "Registry JSON invalid after _kds-base update"
+        jq 'del(.dots["_dots-base"])' "$DOTS_REGISTRY" >"$tmp" \
+            && mv -f "$tmp" "$DOTS_REGISTRY"
+        jq empty "$DOTS_REGISTRY" || die "Registry JSON invalid after cleanup"
     fi
-    ok "Base DOTS registered (v$KDS_VERSION)"
+    ok "Registry ready (v$DOTS_VERSION) — _dots-base hidden"
 
     write_session_file
 
     step "BIN" "Creating command symlinks"
     link_bins
     case ":$PATH:" in
-        *":$KDS_USER_BIN:"*) : ;;
-        *) warn "$KDS_USER_BIN is not in PATH — add it to your shell rc." ;;
+        *":$DOTS_USER_BIN:"*) : ;;
+        *) warn "$DOTS_USER_BIN is not in PATH — add it to your shell rc." ;;
     esac
-    ok "Commands linked in $KDS_USER_BIN"
+    ok "Commands linked in $DOTS_USER_BIN"
 
     if ! validate_install; then
         err "Installation did NOT pass validation."
@@ -1824,22 +2347,22 @@ do_install() {
     fi
 
     hr
-    ok "KDS $KDS_VERSION installed successfully"
+    ok "DOTS! $DOTS_VERSION installed successfully"
     say ""
     say "  ${BOLD}Behaviour${X}"
-    say "  Each login shows a blank screen, then the KDS selector."
+    say "  Each login shows a blank screen, then the DOTS! selector."
     say "  Pick a DOTS; nothing auto-launches on its own."
     say ""
     say "  ${BOLD}Install a DOTS${X}"
-    say "  If the DOTS has kds.json:"
-    say "    ${C}kds install-local /path/to/Dots${X}"
+    say "  If the DOTS has dots.json:"
+    say "    ${C}dots install-local /path/to/Dots${X}"
     say "  If it doesn't:"
-    say "    ${C}kds adopt /path/to/Dots${X}"
-    say "    ${C}kds install-local /path/to/Dots${X}"
+    say "    ${C}dots adopt /path/to/Dots${X}"
+    say "    ${C}dots install-local /path/to/Dots${X}"
     say ""
     say "  ${BOLD}Escape hatch${X}"
     say "  If a DOTS breaks login:"
-    say "    Ctrl+Alt+F2 → ${C}kds reset${X} → back to boot selector"
+    say "    Ctrl+Alt+F2 → ${C}dots reset${X} → back to boot selector"
     hr
     return 0
 }
@@ -1847,9 +2370,9 @@ do_install() {
 do_repair() {
     banner
     require_arch; require_user; require_tools
-    [[ -d $KDS_DATA ]] || die "No KDS installation found at $KDS_DATA"
+    [[ -d $DOTS_DATA ]] || die "No DOTS! installation found at $DOTS_DATA"
     info "Repair / Update mode: rewrites runtime, keeps DOTS and registry."
-    KDS_SKIP_UPDATE_CONFIRM=1 do_install
+    DOTS_SKIP_UPDATE_CONFIRM=1 do_install
 }
 
 do_check() {
@@ -1866,7 +2389,7 @@ do_check() {
     say "  OS             : ${DISTRO_NAME}"
     say "  Kernel         : $(uname -r)"
     say "  User           : $USER (uid $EUID)"
-    say "  KDS_DATA       : $KDS_DATA"
+    say "  DOTS_DATA       : $DOTS_DATA"
     say ""
     say "  ${BOLD}Packages${X}"
     local p
@@ -1876,66 +2399,66 @@ do_check() {
     say ""
     say "  ${BOLD}Filesystem${X}"
     local d
-    for d in "$KDS_DATA" "$KDS_CORE" "$KDS_DOTS"; do
+    for d in "$DOTS_DATA" "$DOTS_CORE" "$DOTS_DIR"; do
         [[ -e $d ]] && ok "$d" || err "$d (missing)"
     done
     say ""
     say "  ${BOLD}Session entry${X}"
     local sf found=0
-    for sf in /usr/share/wayland-sessions/kds.desktop \
-              /usr/local/share/wayland-sessions/kds.desktop \
-              "$HOME/.local/share/wayland-sessions/kds.desktop"; do
+    for sf in /usr/share/wayland-sessions/dots.desktop \
+              /usr/local/share/wayland-sessions/dots.desktop \
+              "$HOME/.local/share/wayland-sessions/dots.desktop"; do
         [[ -f $sf ]] && { ok "$sf"; found=1; }
     done
-    [[ $found == 0 ]] && err "No session file — KDS will NOT appear in SDDM"
+    [[ $found == 0 ]] && err "No session file — DOTS! will NOT appear in SDDM"
     say ""
-    if [[ -x $KDS_BIN/kds ]]; then
-        say "  ${BOLD}KDS self-check${X}"
-        "$KDS_BIN/kds" doctor || true
+    if [[ -x $DOTS_BIN/dots ]]; then
+        say "  ${BOLD}DOTS! self-check${X}"
+        "$DOTS_BIN/dots" doctor || true
     fi
 }
 
 do_uninstall() {
     banner
     require_user
-    [[ -d $KDS_DATA ]] || { info "No KDS installation at $KDS_DATA"; return 0; }
+    [[ -d $DOTS_DATA ]] || { info "No DOTS! installation at $DOTS_DATA"; return 0; }
 
     warn "This will remove:"
-    say  "    • $KDS_DATA"
+    say  "    • $DOTS_DATA"
     say  "    • session files in /usr/share/wayland-sessions/ or /usr/local/"
-    say  "    • $KDS_USER_BIN/{kds,kds-selector,kds-manager,kds-launch}"
+    say  "    • $DOTS_USER_BIN/{dots,dots-selector,dots-manager,dots-launch}"
     say  ""
     confirm "Continue with uninstallation?" || { info "Cancelled."; return 0; }
 
     local keep_dots=true keep_backups=true
-    (ls -1 "$KDS_DOTS" 2>/dev/null | grep -v '^_kds-base$' | grep -q .) \
+    (ls -1 "$DOTS_DIR" 2>/dev/null | grep -v '^_dots-base$' | grep -q .) \
         && confirm "DELETE all user DOTS?" && keep_dots=false
-    (ls -1 "$KDS_BACKUPS" 2>/dev/null | grep -q .) \
+    (ls -1 "$DOTS_BACKUPS" 2>/dev/null | grep -q .) \
         && confirm "DELETE all backups?" && keep_backups=false
 
     local preserve_tmp=""
     if [[ $keep_dots == true ]] || [[ $keep_backups == true ]]; then
         preserve_tmp="$(mktemp -d)"
-        [[ $keep_dots == true    && -d $KDS_DOTS    ]] && cp -a "$KDS_DOTS"    "$preserve_tmp/"
-        [[ $keep_backups == true && -d $KDS_BACKUPS ]] && cp -a "$KDS_BACKUPS" "$preserve_tmp/"
+        [[ $keep_dots == true    && -d $DOTS_DIR    ]] && cp -a "$DOTS_DIR"    "$preserve_tmp/"
+        [[ $keep_backups == true && -d $DOTS_BACKUPS ]] && cp -a "$DOTS_BACKUPS" "$preserve_tmp/"
     fi
 
-    rm -rf -- "$KDS_DATA"
-    sudo rm -f /usr/share/wayland-sessions/kds.desktop 2>/dev/null || true
-    sudo rm -f /usr/local/share/wayland-sessions/kds.desktop 2>/dev/null || true
-    rm -f "$KDS_OLD_USER_SESSION"
-    rm -f "$KDS_USER_BIN/kds" "$KDS_USER_BIN/kds-selector" \
-          "$KDS_USER_BIN/kds-manager" "$KDS_USER_BIN/kds-launch"
+    rm -rf -- "$DOTS_DATA"
+    sudo rm -f /usr/share/wayland-sessions/dots.desktop 2>/dev/null || true
+    sudo rm -f /usr/local/share/wayland-sessions/dots.desktop 2>/dev/null || true
+    rm -f "$DOTS_OLD_USER_SESSION"
+    rm -f "$DOTS_USER_BIN/dots" "$DOTS_USER_BIN/dots-selector" \
+          "$DOTS_USER_BIN/dots-manager" "$DOTS_USER_BIN/dots-launch"
 
     if [[ -n $preserve_tmp ]]; then
-        mkdir -p "$KDS_DATA"
-        [[ -d $preserve_tmp/dots    ]] && mv "$preserve_tmp/dots"    "$KDS_DATA/"
-        [[ -d $preserve_tmp/backups ]] && mv "$preserve_tmp/backups" "$KDS_DATA/"
+        mkdir -p "$DOTS_DATA"
+        [[ -d $preserve_tmp/dots    ]] && mv "$preserve_tmp/dots"    "$DOTS_DATA/"
+        [[ -d $preserve_tmp/backups ]] && mv "$preserve_tmp/backups" "$DOTS_DATA/"
         rm -rf -- "$preserve_tmp"
-        info "Preserved: $KDS_DATA/dots and $KDS_DATA/backups (if any)"
+        info "Preserved: $DOTS_DATA/dots and $DOTS_DATA/backups (if any)"
     fi
 
-    ok "KDS uninstalled. SDDM and your ~/.config were never modified."
+    ok "DOTS! Manager uninstalled. SDDM and your ~/.config were never modified."
 }
 
 # ============================================================================
@@ -1946,7 +2469,7 @@ self_check() {
     local -a required=(
         detect_arch_family require_arch require_user require_tools
         pkg_installed ensure_packages write_file mkdir_tree
-        write_core_lib write_env_lib write_dots_lib
+        write_core_lib write_env_lib write_dots_lib write_app_isolation_lib
         write_protection_conf write_kds_conf
         write_selector_sh write_selector_cli_sh write_manager_sh
         write_kds_bin write_kds_launch write_wrappers
@@ -1976,12 +2499,12 @@ main_menu() {
     self_check
     banner
     say ""
-    local label="Install KDS"
-    [[ -d $KDS_DATA ]] && label="Install / Update KDS"
+    local label="Install DOTS!"
+    [[ -d $DOTS_DATA ]] && label="Install / Update DOTS!"
     say "  ${BOLD}[1]${X} $label"
-    say "  ${BOLD}[2]${X} Repair / Update KDS"
+    say "  ${BOLD}[2]${X} Repair / Update DOTS!"
     say "  ${BOLD}[3]${X} Check System"
-    say "  ${BOLD}[4]${X} Uninstall KDS"
+    say "  ${BOLD}[4]${X} Uninstall DOTS!"
     say "  ${BOLD}[5]${X} Exit"
     say ""
     local choice
