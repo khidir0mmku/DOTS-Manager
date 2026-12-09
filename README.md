@@ -48,6 +48,7 @@ Nothing is copied over your existing setup. Nothing is overwritten without permi
 - Global system configurations are protected.
 - Local-first and offline-friendly.
 - No databases, daemons, cloud services, or accounts.
+- One unified interface — no separate selector/manager apps.
 
 ---
 
@@ -55,14 +56,17 @@ Nothing is copied over your existing setup. Nothing is overwritten without permi
 
 | Feature | Status |
 |---|---|
-| Rofi-based DOTS selector at login | ✅ Stable |
+| Unified **DOTS! Manager** UI (grid + settings) | ✅ Stable |
+| Rofi grid layout — large tiles, auto-fit columns | ✅ Stable |
+| Settings submenu (Import / Adopt / Backup / Restore / Remove / List / Check / Protect / Reset) | ✅ Stable |
 | Per-DOTS configuration isolation | ✅ Stable |
 | Global configuration protection | ✅ Stable |
-| Install DOTS from a local directory | ✅ Stable |
+| Install DOTS from a local directory (`import`) | ✅ Stable |
+| Auto-generate manifest (`adopt`) | ✅ Stable |
 | Remove DOTS with confirmation | ✅ Stable |
 | Local backup / restore (tar.gz) | ✅ Stable |
-| DOTS! Manager menu | ✅ Stable |
 | Doctor / validation commands | ✅ Stable |
+| Terminal fallback when Rofi is unavailable | ✅ Stable |
 | Remote DOTS import (URL, archive) | 🚧 Planned |
 | DOTS auto-update | 🚧 Planned |
 | DOTS marketplace / registry | 🚧 Planned |
@@ -105,34 +109,44 @@ chmod +x install.sh
 ./install.sh
 ```
 
-Choose `[1] Install DOTS! Manager`.
+Choose `[1] Install DOTS!`.
 
 ### What the installer does
 
 1. Detects your Linux distribution.
 2. Installs missing dependencies through `sudo pacman`.
-3. Creates `~/.local/share/dots-manager/` with runtime, registry, logs, and backups.
-4. Registers a new SDDM session entry without modifying SDDM configuration.
-5. Creates CLI symlinks in `~/.local/bin/`.
-6. Validates the installation and prints a summary.
+3. Creates `~/.local/share/DOTS!/` with runtime, registry, logs, and backups.
+4. Prepares `_dots-base` — the internal blank session used to launch the selector (not shown as a user DOTS).
+5. Registers an SDDM session entry at `/usr/share/wayland-sessions/dots.desktop` (falls back to `~/.local/share/wayland-sessions/` if system write fails). Your SDDM configuration itself is not modified.
+6. Creates CLI symlinks in `~/.local/bin/`.
+7. Validates the installation and prints a summary.
 
 ### After Installation
 
 1. Log out of Hyprland.
-2. At SDDM, select **DOTS! Manager (Hyprland)**.
-3. A Foot terminal opens with a base session.
-4. Install your first DOTS:
+2. At SDDM, select **DOTS! (Hyprland)**.
+3. A blank session opens, then the **DOTS! Manager** grid appears.
+4. Install your first DOTS. From the terminal:
 
 ```bash
-dots-manager install-local /path/to/your-dots
+dots import /path/to/your-dots
+# or if the directory has no dots.json:
+dots adopt /path/to/your-dots
+dots import /path/to/your-dots
 ```
 
-5. Once installed, use `SUPER+D` to open the DOTS selector, or access it automatically at login.
+5. Reload the manager — your DOTS appears as a big tile in the grid.
 
 If `~/.local/bin` is not in your PATH, add this to `~/.bashrc`:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
+```
+
+To open the DOTS! Manager from a running DOTS, bind it in your Hyprland config:
+
+```ini
+bind = SUPER, D, exec, dots
 ```
 
 ---
@@ -141,42 +155,72 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ### Command Line Interface (CLI)
 
+`dots` is the primary command. `dots-manager` and `dots-selector` are equivalent aliases.
+
 ```bash
-dots-manager list
-dots-manager install-local <directory>
-dots-manager remove <name>
-dots-manager launch <name> [--dry-run]
-dots-manager run <name> -- <command...>
-dots-manager env <name>
-dots-manager backup [<name>]
-dots-manager restore <file.tar.gz>
-dots-manager selector
-dots-manager manager
-dots-manager protect list
-dots-manager protect check <path>
-dots-manager doctor
+dots                               # opens DOTS! Manager (grid)
+dots list
+dots import <directory>            # alias for install-local
+dots install-local <directory>
+dots adopt <directory>
+dots remove <name>
+dots launch <name> [--dry-run]
+dots run <name> -- <command...>
+dots env <name>
+dots backup [<name>]
+dots restore <file.tar.gz>
+dots selector                      # same as 'dots'
+dots manager                       # same as 'dots'
+dots protect list
+dots protect check <path>
+dots doctor
+dots version
 ```
 
 | Command | Description |
 |---|---|
+| *(no argument)* | Open DOTS! Manager (grid + settings) |
 | `list` | List installed DOTS |
-| `install-local` | Install DOTS from a local directory |
+| `import` / `install-local` | Install DOTS from a local directory |
+| `adopt` | Auto-generate `dots.json` for a DOTS directory |
 | `remove` | Remove an installed DOTS |
 | `launch` | Set the target DOTS |
 | `run` | Execute a command inside a DOTS environment |
 | `env` | Display the DOTS environment |
 | `backup` | Create a local backup |
 | `restore` | Restore a backup |
-| `selector` | Open the Rofi selector |
-| `manager` | Open the manager menu |
+| `selector` / `manager` | Open DOTS! Manager |
 | `protect list` | Show protected global paths |
 | `protect check` | Check whether a path is protected |
 | `doctor` | Validate runtime dependencies |
 
 ### Graphical Interface
 
-- **DOTS Selector** — Rofi-based menu for selecting installed DOTS.
-- **DOTS! Manager** — Rofi-based interface for installation, removal, backup, and restore.
+DOTS! Manager has **one unified Rofi UI**:
+
+- **Top area** — Grid of DOTS tiles. One tile per installed DOTS. The current DOTS is marked `★`, a pending selection is marked `◉`.
+- **Grid layout** — 1 DOTS → 1 tile, up to 4 DOTS → 4 columns, more than 4 → 4 columns × N rows. Auto-fit.
+- **Pending banner** — When a DOTS is selected, `⚡ APPLY → <name>` appears at the top of the grid. Click it to log out and switch.
+- **Settings** — Opens the Settings submenu (see below).
+- **Exit to SDDM** — Cancels any pending selection and logs out.
+
+#### Settings submenu
+
+| Item | Action |
+|---|---|
+| 📥 Import DOTS | Install from a directory (with adopt fallback) |
+| 🧩 Adopt DOTS | Auto-generate `dots.json` |
+| 📋 List installed DOTS | Show registry |
+| 💾 Backup current DOTS | Create a `.tar.gz` snapshot |
+| ♻ Restore from backup | Pick a backup and restore it |
+| 🗑 Remove DOTS | Remove with confirmation |
+| 🩺 Check (doctor) | Validate dependencies |
+| 🛡 Protection policy | List protected paths |
+| ⟳ Reset session state | Escape hatch — return to boot selector |
+
+#### Terminal fallback
+
+If Rofi or a graphical session is unavailable, the manager falls back to `selector-cli.sh` in the current TTY. Numbers select DOTS, `a` applies, `s` opens Settings, `q` exits the session.
 
 ---
 
@@ -187,15 +231,15 @@ Every DOTS gets its own independent configuration environment.
 When a DOTS is launched, DOTS! Manager sets:
 
 ```bash
-XDG_CONFIG_HOME=~/.local/share/dots-manager/dots/<Name>/config
-XDG_STATE_HOME=~/.local/share/dots-manager/dots/<Name>/state
-XDG_CACHE_HOME=~/.local/share/dots-manager/dots/<Name>/cache
-XDG_DATA_DIRS=~/.local/share/dots-manager/dots/<Name>/data:$XDG_DATA_DIRS
+XDG_CONFIG_HOME=~/.local/share/DOTS!/dots/<Name>/config
+XDG_STATE_HOME=~/.local/share/DOTS!/dots/<Name>/state
+XDG_CACHE_HOME=~/.local/share/DOTS!/dots/<Name>/cache
+XDG_DATA_DIRS=~/.local/share/DOTS!/dots/<Name>/data:$XDG_DATA_DIRS
 
-DOTS_MANAGER_DOT_NAME=<Name>
-DOTS_MANAGER_DOT_ROOT=~/.local/share/dots-manager/dots/<Name>
+DOTS_DOT_NAME=<Name>
+DOTS_DOT_ROOT=~/.local/share/DOTS!/dots/<Name>
 
-PATH=~/.local/share/dots-manager/dots/<Name>/bin:$PATH
+PATH=~/.local/share/DOTS!/dots/<Name>/bin:$PATH
 ```
 
 Then it executes Hyprland.
@@ -232,15 +276,15 @@ A DOTS requiring additional data isolation can configure:
 
 ---
 
-## DOTS Manifest (`dots-manager.json`)
+## DOTS Manifest (`dots.json`)
 
-Every DOTS is a directory containing a `dots-manager.json` manifest and a `config/` tree.
+Every user DOTS is a directory containing a `dots.json` manifest and a `config/` tree.
 
 ### Directory Structure
 
 ```text
 MyDots/
-├── dots-manager.json
+├── dots.json
 ├── config/
 │   ├── hypr/
 │   │   └── hyprland.conf
@@ -293,6 +337,8 @@ MyDots/
   }
 }
 ```
+
+> **Note:** `_dots-base` is an *internal* DOTS (`"internal": true`) used only to launch the selector. It is hidden from `dots list`, the grid, and the manager UI. Do not edit or remove it manually.
 
 ### Available Placeholders
 
@@ -356,7 +402,7 @@ Additionally, these user-shared directories are protected:
 Users can add custom protected paths in:
 
 ```text
-~/.config/dots-manager/protected.paths
+~/.config/DOTS!/protected.paths
 ```
 
 ### SDDM Protection
@@ -366,8 +412,10 @@ Users can add custom protected paths in:
 DOTS! Manager registers its own session entry:
 
 ```text
-~/.local/share/wayland-sessions/dots-manager.desktop
+/usr/share/wayland-sessions/dots.desktop
 ```
+
+If the system path is not writable, it falls back to `~/.local/share/wayland-sessions/dots.desktop` and prints a warning.
 
 Removing this file removes the DOTS! Manager session entry. SDDM itself remains untouched.
 
@@ -376,37 +424,43 @@ Removing this file removes the DOTS! Manager session entry. SDDM itself remains 
 ## Directory Layout
 
 ```text
-~/.local/share/dots-manager/
+~/.local/share/DOTS!/
 ├── VERSION
 ├── registry.json
 ├── state/
 │   ├── current
 │   └── target
 ├── logs/
-│   └── dots-manager.log
+│   └── dots.log
 ├── backups/
 ├── settings/
 ├── cache/
 ├── bin/
+│   ├── dots
+│   ├── dots-selector
 │   ├── dots-manager
-│   ├── dots-manager-launch
-│   ├── dots-manager-selector
-│   └── dots-manager-ui
+│   └── dots-launch
 ├── core/
 │   ├── lib/
 │   │   ├── core.sh
 │   │   ├── env.sh
 │   │   └── dots.sh
 │   ├── selector/
+│   │   ├── selector.sh
+│   │   └── selector-cli.sh
 │   ├── manager/
+│   │   └── manager.sh
 │   ├── protection/
+│   │   └── protected.conf
 │   └── config/
+│       └── dots.conf
 └── dots/
-    ├── _dots-manager-base/
-    │   ├── dots-manager.json
-    │   └── config/
+    ├── _dots-base/              # internal, hidden from UI
+    │   ├── dots.json
+    │   └── config/hypr/
+    │       └── hyprland.conf    # or hyprland.lua
     └── <YourDots>/
-        ├── dots-manager.json
+        ├── dots.json
         ├── config/
         ├── data/
         ├── state/
@@ -416,9 +470,12 @@ Removing this file removes the DOTS! Manager session entry. SDDM itself remains 
 Additional user-level paths:
 
 ```text
-~/.local/bin/dots-manager* → CLI symlinks
-~/.local/share/wayland-sessions/dots-manager.desktop
-~/.config/dots-manager/protected.paths
+~/.local/bin/dots              → main command
+~/.local/bin/dots-selector     → alias
+~/.local/bin/dots-manager      → alias
+~/.local/bin/dots-launch       → session launcher
+/usr/share/wayland-sessions/dots.desktop
+~/.config/DOTS!/protected.paths
 ```
 
 ---
@@ -432,19 +489,21 @@ cd DOTS-Manager
 ./install.sh
 ```
 
-Choose `[4] Uninstall DOTS! Manager`.
+Choose `[4] Uninstall DOTS!`.
 
 ### Manual Uninstallation
 
 ```bash
-rm -f ~/.local/bin/dots-manager*
-rm -f ~/.local/share/wayland-sessions/dots-manager.desktop
-rm -rf ~/.local/share/dots-manager
+rm -f ~/.local/bin/dots ~/.local/bin/dots-selector \
+      ~/.local/bin/dots-manager ~/.local/bin/dots-launch
+sudo rm -f /usr/share/wayland-sessions/dots.desktop
+rm -f ~/.local/share/wayland-sessions/dots.desktop
+rm -rf ~/.local/share/DOTS!
 ```
 
 Your `~/.config` is never touched.
 
-DOTS directories and backups can be preserved or removed according to your preference.
+DOTS directories and backups can be preserved or removed according to your preference (the interactive uninstaller offers to keep them).
 
 ---
 
@@ -453,10 +512,10 @@ DOTS directories and backups can be preserved or removed according to your prefe
 DOTS! Manager uses local `tar.gz` archives.
 
 ```bash
-dots-manager backup
-dots-manager backup MyDots
+dots backup
+dots backup MyDots
 
-dots-manager restore ~/.local/share/dots-manager/backups/MyDots-20250101-120000.tar.gz
+dots restore ~/.local/share/DOTS!/backups/MyDots-20250101-120000.tar.gz
 ```
 
 No Git. No cloud. No accounts.
@@ -467,7 +526,7 @@ Your backups stay on your local machine.
 
 ## Troubleshooting
 
-**`dots-manager: command not found`**
+**`dots: command not found`**
 
 Add `~/.local/bin` to your PATH:
 
@@ -476,46 +535,46 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-**DOTS! Manager session does not appear in SDDM**
+**DOTS! session does not appear in SDDM**
 
-Check whether this file exists:
+Check that the session file exists at one of:
 
 ```bash
-~/.local/share/wayland-sessions/dots-manager.desktop
+/usr/share/wayland-sessions/dots.desktop
+~/.local/share/wayland-sessions/dots.desktop
 ```
 
-Verify that its `Exec=` entry points to an existing executable.
+Verify that its `Exec=` entry points to `~/.local/share/DOTS!/bin/dots-launch`.
 
 **Selector does not appear at login**
 
-Make sure you selected **DOTS! Manager (Hyprland)** instead of your regular Hyprland session.
+Make sure you selected **DOTS! (Hyprland)** at SDDM instead of your regular Hyprland session.
 
-Alternatively, add this to your DOTS Hyprland configuration:
+**The grid is empty**
 
-```ini
-exec-once = dots-manager selector
+No user DOTS have been installed yet. Open the terminal fallback (or switch to a TTY) and run:
+
+```bash
+dots import /path/to/your-dots
 ```
 
 **Switching DOTS has no visible effect**
 
-Hyprland fixes `XDG_CONFIG_HOME` at process startup. Log out and back in after selecting another DOTS.
+Hyprland fixes `XDG_CONFIG_HOME` at process startup. After clicking **⚡ APPLY** (or `dots launch <name>`), log out and back in.
 
 **Protected global configuration change detected**
 
-This is intentional. The offending manifest entry is skipped, logged, and reported.
+This is intentional. The offending manifest entry is skipped, logged, and reported. Review the manifest and remove the offending `files[]` entry.
 
-**Rofi menu is empty**
+**Rofi theme looks broken or tiles overlap**
 
-No user DOTS have been installed yet. From the base Foot terminal:
-
-```bash
-dots-manager install-local /path/to/your-dots
-```
+Rofi version ≥ 1.7 is recommended. The grid theme auto-adjusts its column count, but very old Rofi builds may ignore `columns:` in the listview.
 
 **Logs**
 
 ```text
-~/.local/share/dots-manager/logs/dots-manager.log
+~/.local/share/DOTS!/logs/dots.log
+~/.local/share/DOTS!/logs/selector-boot.log
 ```
 
 All operations are logged with UTC timestamps.
@@ -533,6 +592,7 @@ All operations are logged with UTC timestamps.
 | Transparent | Operations are logged and reported |
 | Protective | Global configurations are protected |
 | Isolated | Every DOTS owns its configuration environment |
+| Unified | One UI — no separate selector/manager |
 
 ---
 
