@@ -9,7 +9,7 @@
 # ============================================================================
 set -eEuo pipefail
 
-DOTS_VERSION="1.9.1"
+DOTS_VERSION="1.8.0"
 DOTS_OS_RELEASE_FILE="${DOTS_OS_RELEASE_FILE:-/etc/os-release}"
 
 # -- Paths (XDG) -------------------------------------------------------------
@@ -770,501 +770,6 @@ DOTS_DEFAULT_DOTS=""
 RUNTIME_EOF
 }
 
-write_app_isolation_lib() {
-write_file "$DOTS_CORE/lib/app_isolation.sh" 644 <<'RUNTIME_EOF'
-#!/usr/bin/env bash
-[[ -n ${DOTS_APP_ISOLATION_SH:-} ]] && return 0
-DOTS_APP_ISOLATION_SH=1
-
-dots_gui_theme() {
-local f="$DOTS_CACHE/dots-gui.rasi"
-mkdir -p "$DOTS_CACHE"
-cat >"$f" <<'RASI'
-* {
-bg:      #1e1e2e;
-bg-alt:  #313244;
-fg:      #cdd6f4;
-sub:     #a6adc8;
-accent:  #89b4fa;
-font:    "JetBrainsMono Nerd Font 11";
-background-color: transparent;
-text-color: @fg;
-border: 0;
-margin: 0;
-padding: 0;
-spacing: 0;
-}
-window {
-width: 780px;
-location: center;
-anchor: center;
-background-color: @bg;
-border: 2px;
-border-color: @accent;
-border-radius: 16px;
-padding: 16px;
-}
-mainbox {
-spacing: 12px;
-children: [ inputbar, listview ];
-}
-inputbar {
-background-color: @bg-alt;
-border-radius: 10px;
-padding: 10px 14px;
-spacing: 10px;
-children: [ prompt, entry ];
-}
-prompt {
-text-color: @accent;
-}
-entry {
-text-color: @fg;
-placeholder: "Filter...";
-placeholder-color: @sub;
-}
-listview {
-columns: 1;
-lines: 7;
-spacing: 8px;
-scrollbar: false;
-dynamic: false;
-}
-element {
-padding: 13px 15px;
-border-radius: 10px;
-background-color: @bg-alt;
-text-color: @fg;
-}
-element selected {
-background-color: @accent;
-text-color: @bg;
-}
-element-text {
-vertical-align: 0.5;
-horizontal-align: 0.0;
-}
-RASI
-printf '%s' "$f"
-}
-
-dots_gui_menu() {
-local prompt="$1"; shift
-local -a entries=("$@")
-((${#entries[@]})) || return 1
-if kds_ui_rofi; then
-local theme out rc=0
-theme="$(dots_gui_theme)"
-out="$(printf '%s\n' "${entries[@]}" | rofi -dmenu -i -no-custom -format i -p "$prompt" -theme "$theme" 2>/dev/null)" || rc=$?
-if (( rc != 0 )); then
-return 1
-fi
-[[ -z $out ]] && return 1
-printf '%s' "$out"
-return 0
-fi
-kds_ui_menu "$prompt" "${entries[@]}"
-}
-
-app_isolation_file() {
-printf '%s\n' "$DOTS_SETTINGS/app-isolation.json"
-}
-
-app_isolation_init() {
-mkdir -p "$DOTS_SETTINGS"
-local f
-f="$(app_isolation_file)"
-if [[ ! -s $f ]]; then
-printf '{"default":false,"apps":{}}\n' >"$f"
-chmod 644 "$f" 2>/dev/null || true
-fi
-if ! jq empty "$f" 2>/dev/null; then
-warn "App isolation settings are invalid; resetting to defaults."
-printf '{"default":false,"apps":{}}\n' >"$f"
-chmod 644 "$f" 2>/dev/null || true
-fi
-}
-
-app_isolation_default() {
-app_isolation_init
-jq -r '.default // false' "$(app_isolation_file)" 2>/dev/null | tr -d '\n'
-}
-
-app_isolation_explicit() {
-app_isolation_init
-jq -r --arg a "${1:?}" '.apps[$a] // empty' "$(app_isolation_file)" 2>/dev/null | tr -d '\n'
-}
-
-app_isolation_get() {
-local a="${1:?}" v
-v="$(app_isolation_explicit "$a")"
-if [[ -z $v ]]; then
-app_isolation_default
-else
-printf '%s\n' "$v"
-fi
-}
-
-app_isolation_state_label() {
-if [[ ${1:-false} == true ]]; then
-printf 'Separated'
-else
-printf 'Combined'
-fi
-}
-
-app_isolation_summary() {
-app_isolation_init
-local def overrides
-def="$(app_isolation_default)"
-overrides="$(jq -r '.apps | length' "$(app_isolation_file)" 2>/dev/null || printf 0)"
-printf 'default: %s, overrides: %s' "$(app_isolation_state_label "$def")" "$overrides"
-}
-
-app_isolation_set_default() {
-local v="${1:?}" f tmp
-case "$v" in
-true|false) : ;;
-*) die "Expected true or false" ;;
-esac
-app_isolation_init
-f="$(app_isolation_file)"
-tmp="$(mktemp "${f}.tmp.XXXXXX")"
-if ! jq --argjson v "$v" '.default=$v' "$f" >"$tmp"; then
-rm -f -- "$tmp"
-die "Failed to update app isolation defaults"
-fi
-mv -f -- "$tmp" "$f"
-ok "Default app config isolation: $(app_isolation_state_label "$v")"
-}
-
-app_isolation_set() {
-local a="${1:?}" v="${2:?}" f tmp
-if [[ -z $a || $a == .* || $a == */* ]]; then
-die "Invalid app name: $a"
-fi
-app_isolation_init
-f="$(app_isolation_file)"
-if [[ $v == default || $v == inherit ]]; then
-tmp="$(mktemp "${f}.tmp.XXXXXX")"
-if ! jq --arg a "$a" 'del(.apps[$a])' "$f" >"$tmp"; then
-rm -f -- "$tmp"
-die "Failed to update app isolation override"
-fi
-mv -f -- "$tmp" "$f"
-ok "App '$a' now uses default"
-return 0
-fi
-case "$v" in
-true|false) : ;;
-*) die "Expected true, false, or default" ;;
-esac
-tmp="$(mktemp "${f}.tmp.XXXXXX")"
-if ! jq --arg a "$a" --argjson v "$v" '.apps[$a]=$v' "$f" >"$tmp"; then
-rm -f -- "$tmp"
-die "Failed to update app isolation override"
-fi
-mv -f -- "$tmp" "$f"
-ok "App '$a': $(app_isolation_state_label "$v")"
-}
-
-app_isolation_icon() {
-local a="${1:-}"
-case "$a" in
-hypr|hyprland) printf '🌊' ;;
-quickshell) printf '🐚' ;;
-foot) printf '🦶' ;;
-waybar) printf '📊' ;;
-rofi) printf '🚀' ;;
-kitty) printf '🐱' ;;
-alacritty) printf '⚡' ;;
-starship) printf '✨' ;;
-gtk-2.0|gtk-3.0|gtk-4.0|gtk) printf '🎨' ;;
-mako|dunst|swaync|notifications) printf '🔔' ;;
-qt5ct|qt6ct|qt) printf '⚙️' ;;
-Kvantum|kvantum) printf '🧩' ;;
-*) printf '📁' ;;
-esac
-}
-
-app_isolation_dot_apps() {
-local name="${1:?}" cfg d
-cfg="$DOTS_DIR/$name/config"
-[[ -d $cfg ]] || return 0
-shopt -s nullglob dotglob
-for d in "$cfg"/*; do
-[[ -d $d || -L $d ]] || continue
-basename -- "$d"
-done
-shopt -u nullglob dotglob
-}
-
-app_isolation_known_apps() {
-local d
-{
-for d in "$DOTS_DIR"/*; do
-[[ -d $d ]] || continue
-app_isolation_dot_apps "$(basename -- "$d")"
-done
-app_isolation_init
-jq -r '.apps | keys[]' "$(app_isolation_file)" 2>/dev/null
-} | grep -v '^$' | LC_ALL=C sort -u
-}
-
-app_isolation_apply_to_dot() {
-local name="${1:?}"
-registry_has "$name" 2>/dev/null || return 0
-local root cfg shared_root
-root="$DOTS_DIR/$name"
-cfg="$root/config"
-[[ -d $cfg ]] || return 0
-case "$(realpath -m -- "$cfg")" in
-"$(realpath -m -- "$DOTS_DIR")"/*) : ;;
-*) die "Refusing to manage unexpected path: $cfg" ;;
-esac
-app_isolation_init
-shared_root="$DOTS_DATA/shared-config"
-mkdir -p "$shared_root"
-
-local -a apps=()
-local a
-while IFS= read -r a; do
-[[ -n $a ]] && apps+=("$a")
-done < <(app_isolation_dot_apps "$name")
-
-while IFS= read -r a; do
-[[ -n $a ]] && apps+=("$a")
-done < <(jq -r '.apps | keys[]' "$(app_isolation_file)" 2>/dev/null)
-
-local -A seen=()
-for a in "${apps[@]}"; do
-[[ -z $a || -n ${seen[$a]:-} ]] && continue
-seen[$a]=1
-[[ $a == .* || $a == */* ]] && continue
-
-local mode target shared
-mode="$(app_isolation_get "$a")"
-target="$cfg/$a"
-shared="$shared_root/$a"
-
-if [[ $mode == true ]]; then
-if [[ -L $target ]]; then
-rm -f -- "$target"
-if [[ -d $shared ]]; then
-cp -a -- "$shared" "$target"
-else
-mkdir -p -- "$target"
-fi
-elif [[ ! -d $target ]]; then
-mkdir -p -- "$target"
-fi
-else
-if [[ -L $target ]]; then
-mkdir -p -- "$shared"
-local resolved
-resolved="$(readlink -f -- "$target" 2>/dev/null || true)"
-if [[ "$resolved" != "$(realpath -m -- "$shared")" ]]; then
-rm -f -- "$target"
-ln -s -- "$shared" "$target"
-fi
-elif [[ -d $target ]]; then
-mkdir -p -- "$shared"
-if [[ -n $(ls -A -- "$target" 2>/dev/null) ]]; then
-cp -a -- "$target"/. "$shared"/ 2>/dev/null || true
-fi
-rm -rf -- "$target"
-ln -s -- "$shared" "$target"
-elif [[ -e $target ]]; then
-warn "Skipping app '$a': $target is not a directory or symlink."
-else
-if [[ -n $(app_isolation_explicit "$a") ]]; then
-mkdir -p -- "$shared"
-ln -s -- "$shared" "$target"
-fi
-fi
-fi
-done
-}
-
-app_isolation_cmd() {
-local sub="${1:-help}"
-shift || true
-case "$sub" in
-list|status)
-app_isolation_init
-printf 'Default: %s\n' "$(app_isolation_state_label "$(app_isolation_default)")"
-printf 'Overrides:\n'
-local out
-out="$(jq -r '.apps | to_entries[] | "  " + .key + ": " + (if .value == true then "Separated" else "Combined" end)' "$(app_isolation_file)" 2>/dev/null)"
-if [[ -z $out ]]; then
-printf '  none\n'
-else
-printf '%s\n' "$out"
-fi
-;;
-default)
-app_isolation_set_default "${1:?Usage: dots app-isolation default true|false}"
-;;
-set)
-app_isolation_set "${1:?Usage: dots app-isolation set <app> true|false|default}" "${2:?Usage: dots app-isolation set <app> true|false|default}"
-;;
-apply)
-app_isolation_apply_to_dot "${1:?Usage: dots app-isolation apply <dots-name>}"
-ok "Applied app isolation to '${1:-}'"
-;;
-apps)
-app_isolation_apps_cmd "${1:-}"
-;;
-manager|menu|gui)
-app_isolation_manager
-;;
-help|--help|-h|*)
-cat <<EOF
-Usage: dots app-isolation <command>
-
-Commands:
-  list                       Show default and per-app overrides
-  default true|false         Set default isolation
-  set <app> true|false       Override an app
-  set <app> default          Remove an app override
-  apply <dots>               Apply isolation symlinks/directories to a DOTS
-  apps [<dots>]              List app config folders and isolation mode
-  manager                    Open interactive GUI manager
-EOF
-;;
-esac
-}
-
-app_isolation_apps_cmd() {
-local name="${1:-$(dots_current)}"
-if [[ -z $name ]]; then
-die "Usage: dots apps <dots-name>"
-fi
-registry_has "$name" || die "DOTS '$name' is not installed"
-local root a mode path
-root="$DOTS_DIR/$name"
-printf 'DOTS: %s\n' "$name"
-printf 'Config root: %s\n' "$root/config"
-printf '%-22s %-10s %s\n' APP MODE PATH
-while IFS= read -r a; do
-[[ -z $a ]] && continue
-mode="$(app_isolation_state_label "$(app_isolation_get "$a")")"
-path="$root/config/$a"
-if [[ -L $path ]]; then
-path="$path -> $(readlink -f -- "$path" 2>/dev/null || true)"
-fi
-printf '%-22s %-10s %s\n' "$a" "$mode" "$path"
-done < <(app_isolation_dot_apps "$name")
-}
-
-app_isolation_edit_app() {
-local app="${1:?}"
-app_isolation_init
-while true; do
-local def current explicit current_label icon
-def="$(app_isolation_default)"
-current="$(app_isolation_get "$app")"
-explicit="$(app_isolation_explicit "$app")"
-icon="$(app_isolation_icon "$app")"
-if [[ -z $explicit ]]; then
-current_label="default • $(app_isolation_state_label "$current")"
-else
-current_label="$(app_isolation_state_label "$current")"
-fi
-local -a opts=(
-"🗂  Separated (per-DOTS)"
-"🔗 Combined (shared)"
-"🧭 Use default ($(app_isolation_state_label "$def"))"
-"←  Back"
-)
-local idx rc=0
-idx="$(dots_gui_menu "$icon  $app • current: $current_label" "${opts[@]}")" || rc=$?
-if (( rc != 0 )); then
-return 0
-fi
-[[ -z $idx ]] && return 0
-case "$idx" in
-0) app_isolation_set "$app" true ;;
-1) app_isolation_set "$app" false ;;
-2) app_isolation_set "$app" default ;;
-3) return 0 ;;
-*) return 0 ;;
-esac
-done
-}
-
-app_isolation_manager() {
-app_isolation_init
-while true; do
-local def def_label a
-def="$(app_isolation_default)"
-def_label="$(app_isolation_state_label "$def")"
-local -a apps=()
-while IFS= read -r a; do
-[[ -n $a ]] && apps+=("$a")
-done < <(app_isolation_known_apps)
-
-local -a items=("⚙️  Default isolation: $def_label  •  toggle")
-for a in "${apps[@]}"; do
-local val explicit label icon
-val="$(app_isolation_get "$a")"
-explicit="$(app_isolation_explicit "$a")"
-icon="$(app_isolation_icon "$a")"
-if [[ -z $explicit ]]; then
-label="default • $(app_isolation_state_label "$val")"
-else
-label="$(app_isolation_state_label "$val")"
-fi
-items+=("$icon  $a  •  $label")
-done
-items+=("←  Back")
-
-local idx rc=0
-idx="$(dots_gui_menu "App config isolation" "${items[@]}")" || rc=$?
-if (( rc != 0 )); then
-return 0
-fi
-[[ -z $idx ]] && return 0
-
-if (( idx == ${#items[@]} - 1 )); then
-return 0
-fi
-
-if (( idx == 0 )); then
-if [[ $def == true ]]; then
-app_isolation_set_default false
-else
-app_isolation_set_default true
-fi
-continue
-fi
-
-a="${apps[$((idx-1))]}"
-app_isolation_edit_app "$a"
-done
-}
-
-app_isolation_guard_apply() {
-app_isolation_init
-local summary idx
-summary="$(app_isolation_summary)"
-local -a opts=(
-"✅ Continue to DOTS"
-"🧱 Check app config separation"
-"🚫 Cancel"
-)
-idx="$(dots_gui_menu "WARNING: $summary. Choose before entering DOTS." "${opts[@]}")" || return 1
-[[ -z $idx ]] && return 1
-case "$idx" in
-0) return 0 ;;
-1) app_isolation_manager; return 1 ;;
-*) return 1 ;;
-esac
-}
-RUNTIME_EOF
-}
-
-
 write_selector_sh() {
     write_file "$DOTS_CORE/selector/selector.sh" 755 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
@@ -1278,7 +783,6 @@ export DOTS_DATA DOTS_CONF
 . "$DOTS_DATA/core/lib/core.sh"
 . "$DOTS_DATA/core/lib/env.sh"
 . "$DOTS_DATA/core/lib/dots.sh"
-. "$DOTS_DATA/core/lib/app_isolation.sh"
 
 BOOT_MODE=false
 [[ ${1:-} == "--boot" ]] && BOOT_MODE=true
@@ -1414,101 +918,37 @@ settings_restore() {
     dots_restore "$DOTS_BACKUPS/${bks[$idx]}" || true
 }
 
-settings_dots_management() {
-local menu_cmd="kds_ui_menu"
-if declare -F dots_gui_menu >/dev/null 2>&1; then
-menu_cmd="dots_gui_menu"
-fi
-while true; do
-local -a items=(
-"📥  Import DOTS from directory"
-"🧩  Adopt DOTS (generate dots.json)"
-"📋  List installed DOTS"
-"💾  Backup current DOTS"
-"♻   Restore from backup"
-"🗑   Remove DOTS"
-"←  Back"
-)
-local idx rc=0
-idx="$($menu_cmd "DOTS management" "${items[@]}")" || rc=$?
-if (( rc != 0 )); then
-return 0
-fi
-[[ -z $idx ]] && return 0
-case $idx in
-0) settings_import ;;
-1) settings_adopt ;;
-2) if ! open_term "DOTS! List" "\"$DOTS_DATA/bin/dots\" list"; then
-local out
-out="$("$DOTS_DATA/bin/dots" list 2>&1 || true)"
-kds_ui_info "$out"
-fi ;;
-3) if "$DOTS_DATA/bin/dots" backup >/dev/null 2>&1; then
-kds_ui_info "Backup created."
-else
-kds_ui_info "Backup failed or no current DOTS set."
-fi ;;
-4) settings_restore ;;
-5) settings_remove ;;
-6) return 0 ;;
-*) return 0 ;;
-esac
-done
-}
-
 manager_settings() {
-local menu_cmd="kds_ui_menu"
-if declare -F dots_gui_menu >/dev/null 2>&1; then
-menu_cmd="dots_gui_menu"
-fi
-while true; do
-local -a items=(
-"🧱  App config isolation"
-"📦  DOTS management"
-"🩺  Check (doctor)"
-"🛡  Protection policy"
-"📖  Command cheat sheet"
-"⟳  Reset session state"
-"←  Back"
-)
-local idx rc=0
-idx="$($menu_cmd "Settings" "${items[@]}")" || rc=$?
-if (( rc != 0 )); then
-return 0
-fi
-[[ -z $idx ]] && return 0
-case $idx in
-0) if declare -F app_isolation_manager >/dev/null 2>&1; then
-app_isolation_manager
-else
-kds_ui_info "App isolation library not available."
-fi ;;
-1) settings_dots_management ;;
-2) if ! open_term "DOTS! Doctor" "\"$DOTS_DATA/bin/dots\" doctor"; then
-local out
-out="$("$DOTS_DATA/bin/dots" doctor 2>&1 || true)"
-kds_ui_info "$out"
-fi ;;
-3) if ! open_term "DOTS! Protection" "\"$DOTS_DATA/bin/dots\" protect list"; then
-local out
-out="$("$DOTS_DATA/bin/dots" protect list 2>&1 || true)"
-kds_ui_info "$out"
-fi ;;
-4) if ! open_term "DOTS! Commands" "\"$DOTS_DATA/bin/dots\" help"; then
-local out
-out="$("$DOTS_DATA/bin/dots" help 2>&1 || true)"
-kds_ui_info "$out"
-fi ;;
-5) if confirm "Reset session state?"; then
-dots_reset
-kds_ui_info "Session reset."
-fi ;;
-6) return 0 ;;
-*) return 0 ;;
-esac
-done
+    while true; do
+        local -a items=(
+            "📥  Import DOTS from directory"
+            "🧩  Adopt DOTS (auto-generate dots.json)"
+            "📋  List installed DOTS"
+            "💾  Backup current DOTS"
+            "♻   Restore from backup"
+            "🗑   Remove DOTS"
+            "🩺  Check (doctor)"
+            "🛡   Protection policy"
+            "⟳   Reset session state"
+            "←   Back"
+        )
+        local idx
+        idx="$(kds_ui_menu "Settings" "${items[@]}")" || return 0
+        case $idx in
+            0) settings_import ;;
+            1) settings_adopt ;;
+            2) local out; out="$("$DOTS_DATA/bin/dots" list 2>&1)"; kds_ui_info "$out" ;;
+            3) dots_backup || true
+               kds_ui_info "Backup created (if current DOTS set)." ;;
+            4) settings_restore ;;
+            5) settings_remove ;;
+            6) local out; out="$("$DOTS_DATA/bin/dots" doctor 2>&1)"; kds_ui_info "$out" ;;
+            7) local out; out="$("$DOTS_DATA/bin/dots" protect list 2>&1)"; kds_ui_info "$out" ;;
+            8) confirm "Reset session state?" && dots_reset && kds_ui_info "Session reset." ;;
+            9) return 0 ;;
+        esac
+    done
 }
-
 
 # ---- Terminal fallback (boot rescue) -------------------------------------
 boot_terminal_fallback() {
@@ -1632,7 +1072,6 @@ export DOTS_DATA DOTS_CONF
 . "$DOTS_DATA/core/lib/core.sh"
 . "$DOTS_DATA/core/lib/env.sh"
 . "$DOTS_DATA/core/lib/dots.sh"
-. "$DOTS_DATA/core/lib/app_isolation.sh"
 export DOTS_UI=cli
 registry_init
 
@@ -1724,7 +1163,6 @@ export DOTS_DATA
 . "$DOTS_DATA/core/lib/core.sh"
 . "$DOTS_DATA/core/lib/env.sh"
 . "$DOTS_DATA/core/lib/dots.sh"
-. "$DOTS_DATA/core/lib/app_isolation.sh"
 
 usage() {
     cat <<EOF
@@ -1847,7 +1285,7 @@ RUNTIME_EOF
 write_kds_launch() {
     write_file "$DOTS_BIN/dots-launch" 755 <<'RUNTIME_EOF'
 #!/usr/bin/env bash
-# DOTS! session launcher v1.9.1
+# DOTS! session launcher v1.5.0
 # Stage 1: spawn Hyprland with explicit -c config, spawn selector from bash
 # Stage 2: read state/target, relaunch with that DOTS
 set -Eeuo pipefail
@@ -1861,7 +1299,7 @@ LOG="$DOTS_DATA/logs/dots.log"
 mkdir -p "$STATE" "$DOTS_DATA/logs"
 log() { printf '%s [LAUNCH] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$LOG" 2>/dev/null || true; }
 
-log "=== dots-launch v1.9.1"
+log "=== dots-launch v1.5.0 ==="
 log "DOTS_DATA=$DOTS_DATA"
 
 BASE_DIR="$DOTS/$BASE_DOT"
@@ -2148,7 +1586,6 @@ write_all_runtime() {
     write_core_lib
     write_env_lib
     write_dots_lib
-    write_app_isolation_lib
     write_protection_conf
     write_kds_conf
     write_selector_sh
@@ -2469,7 +1906,7 @@ self_check() {
     local -a required=(
         detect_arch_family require_arch require_user require_tools
         pkg_installed ensure_packages write_file mkdir_tree
-        write_core_lib write_env_lib write_dots_lib write_app_isolation_lib
+        write_core_lib write_env_lib write_dots_lib
         write_protection_conf write_kds_conf
         write_selector_sh write_selector_cli_sh write_manager_sh
         write_kds_bin write_kds_launch write_wrappers
